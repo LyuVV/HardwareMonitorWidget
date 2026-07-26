@@ -1,15 +1,14 @@
 ﻿<Window x:Class="HardwareMonitorWidget.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Hardware Monitor Widget" Height="40"
-        SizeToContent="WidthAndHeight"
+        Title="Hardware Monitor Widget" Height="40" Width="300"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
         Topmost="True"
+        ShowInTaskbar="False"
         WindowStartupLocation="Manual">
 
-    <!-- Merge all styles from separate files -->
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -24,75 +23,142 @@
     <Border Background="#802B2B2B"
             CornerRadius="10"
             BorderThickness="0"
-            Padding="10">
+            Padding="3,4">
         <Grid>
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="75"/>
+                <ColumnDefinition Width="80"/>
+                <ColumnDefinition Width="105"/>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
-            <!-- Main monitoring information -->
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <!-- CPU Load -->
-                <TextBlock Style="{StaticResource TextBlockStyle}">
+            <!-- CPU -->
+            <StackPanel Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource TextBlockStyle}" Padding="3,0" Foreground="{Binding CpuLoadForeground}">
                     <TextBlock.Text>
                         <Binding Path="CpuLoad" StringFormat="CPU: {0}%"/>
                     </TextBlock.Text>
                 </TextBlock>
-
-                <!-- CPU Temperature -->
-                <TextBlock Style="{StaticResource TextBlockStyle}" Margin="10,0,0,0">
+                <TextBlock Style="{StaticResource TextBlockStyleTemp}" Padding="3,0" Foreground="{Binding CpuTempForeground}">
                     <TextBlock.Text>
-                        <Binding Path="CpuTemperature" StringFormat="T: {0}°C"/>
-                    </TextBlock.Text>
-                </TextBlock>
-
-                <!-- Free disk space -->
-                <TextBlock Style="{StaticResource TextBlockStyle}" Margin="10,0,0,0">
-                    <TextBlock.Text>
-                        <MultiBinding StringFormat="{}{0} {1:F1} GB">
-                            <Binding Path="MonitorDrive"/>
-                            <Binding Path="FreeDiskSpaceGb"/>
-                        </MultiBinding>
+                        <Binding Path="CpuTemperature" StringFormat="{}{0}°C"/>
                     </TextBlock.Text>
                 </TextBlock>
             </StackPanel>
 
-            <!-- Expander with settings controls (without custom style reference) -->
-            <Expander Grid.Column="1"
-              Header=""
+            <!-- GPU -->
+            <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0">
+                <TextBlock Style="{StaticResource TextBlockStyle}" Padding="3,0" Foreground="{Binding GpuLoadForeground}">
+                    <TextBlock.Text>
+                        <Binding Path="GpuLoad" StringFormat="GPU: {0}%"/>
+                    </TextBlock.Text>
+                </TextBlock>
+                <TextBlock Style="{StaticResource TextBlockStyleTemp}" Padding="3,0" Foreground="{Binding GpuTempForeground}">
+                    <TextBlock.Text>
+                        <Binding Path="GpuTemperature" StringFormat="{}{0}°C"/>
+                    </TextBlock.Text>
+                </TextBlock>
+            </StackPanel>
+
+            <!-- Disk -->
+            <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource TextBlockStyle}" Padding="8,0,3,0" VerticalAlignment="Center" Foreground="{Binding DiskForeground}">
+                <TextBlock.Text>
+                    <MultiBinding StringFormat="{}{0} {1:F1} GB">
+                        <Binding Path="MonitorDrive"/>
+                        <Binding Path="FreeDiskSpaceGb"/>
+                    </MultiBinding>
+                </TextBlock.Text>
+            </TextBlock>
+
+            <!-- Settings toggle -->
+            <ToggleButton x:Name="SettingsToggle" Grid.Row="0" Grid.RowSpan="2" Grid.Column="3"
+              Content="⚙"
+              Foreground="White"
               Background="Transparent"
               BorderThickness="0"
-              HorizontalAlignment="Right">
+              FontSize="12"
+              Margin="4,0,0,0"
+              VerticalAlignment="Center"
+              Cursor="Hand">
+                <ToggleButton.Style>
+                    <Style TargetType="ToggleButton">
+                        <Setter Property="Opacity" Value="0.5"/>
+                        <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="1"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Opacity" Value="1"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </ToggleButton.Style>
+            </ToggleButton>
 
-                <StackPanel Orientation="Horizontal" Margin="5" VerticalAlignment="Center">
-                    <!-- Update interval setting -->
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Interval:" Foreground="White" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                        <TextBox Style="{StaticResource TextBoxStyle}"
-                       Text="{Binding UpdateInterval, UpdateSourceTrigger=PropertyChanged}"
-                       Width="40"
-                       HorizontalAlignment="Left"/>
-                    </StackPanel>
+            <!-- Settings popup -->
+            <Popup x:Name="SettingsPopup"
+              PlacementTarget="{Binding ElementName=SettingsToggle}"
+              Placement="Top"
+              StaysOpen="False"
+              IsOpen="{Binding IsChecked, ElementName=SettingsToggle}">
+                <Border Background="#CC2B2B2B" CornerRadius="10" Padding="10" Margin="0,0,0,5">
+                    <StackPanel Orientation="Vertical">
+                        <!-- Interval + Drive -->
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Interval:" Foreground="White" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                            <TextBox Style="{StaticResource TextBoxStyle}"
+                           Text="{Binding UpdateInterval, UpdateSourceTrigger=PropertyChanged}"
+                           Width="40" HorizontalAlignment="Left"/>
+                            <TextBlock Text="Drive:" Foreground="White" VerticalAlignment="Center" Margin="10,0,5,0"/>
+                            <ComboBox Style="{StaticResource ComboBoxStyle}"
+                      ItemsSource="{Binding AvailableDrives}"
+                      SelectedItem="{Binding MonitorDrive, UpdateSourceTrigger=PropertyChanged}"
+                      Width="50" HorizontalAlignment="Left"/>
+                        </StackPanel>
 
-                    <!-- Drive selection -->
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-                        <TextBlock Text="Drive:" Foreground="White" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                        <ComboBox x:Name="DriveComboBox"
-                          Style="{StaticResource ComboBoxStyle}"
-                  ItemsSource="{Binding AvailableDrives}"
-                  SelectedItem="{Binding MonitorDrive, UpdateSourceTrigger=PropertyChanged}"
-                  Width="60"
-                  HorizontalAlignment="Left">
-                            <ComboBox.ToolTip>
-                                <ToolTip>
-                                    <TextBlock Text="Select drive to monitor" Foreground="White"/>
-                                </ToolTip>
-                            </ComboBox.ToolTip>
-                        </ComboBox>
+                        <!-- Thresholds -->
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Text="CPU Ld" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Width="40"/>
+                            <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding CpuLoadYellow, UpdateSourceTrigger=PropertyChanged}" Width="30" HorizontalAlignment="Left"/>
+                            <TextBlock Text="~" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Margin="2,0"/>
+                            <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding CpuLoadRed, UpdateSourceTrigger=PropertyChanged}" Width="30" HorizontalAlignment="Left"/>
+                            <TextBlock Text="%" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                            <TextBlock Text="CPU T" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Width="40" Margin="8,0,0,0"/>
+                            <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding CpuTempYellow, UpdateSourceTrigger=PropertyChanged}" Width="30" HorizontalAlignment="Left"/>
+                            <TextBlock Text="~" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Margin="2,0"/>
+                            <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding CpuTempRed, UpdateSourceTrigger=PropertyChanged}" Width="30" HorizontalAlignment="Left"/>
+                            <TextBlock Text="°C" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                            <TextBlock Text="GPU Ld" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Width="40"/>
+                            <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding GpuLoadYellow, UpdateSourceTrigger=PropertyChanged}" Width="30" HorizontalAlignment="Left"/>
+                            <TextBlock Text="~" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Margin="2,0"/>
+                            <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding GpuLoadRed, UpdateSourceTrigger=PropertyChanged}" Width="30" HorizontalAlignment="Left"/>
+                            <TextBlock Text="%" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                            <TextBlock Text="GPU T" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Width="40" Margin="8,0,0,0"/>
+                            <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding GpuTempYellow, UpdateSourceTrigger=PropertyChanged}" Width="30" HorizontalAlignment="Left"/>
+                            <TextBlock Text="~" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Margin="2,0"/>
+                            <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding GpuTempRed, UpdateSourceTrigger=PropertyChanged}" Width="30" HorizontalAlignment="Left"/>
+                            <TextBlock Text="°C" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                            <TextBlock Text="Disk" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Width="40"/>
+                            <TextBlock Text="Yellow:" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center"/>
+                            <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding DiskFreeYellow, UpdateSourceTrigger=PropertyChanged}" Width="30" HorizontalAlignment="Left" Margin="3,0,0,0"/>
+                            <TextBlock Text="%" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Margin="2,0,8,0"/>
+                            <TextBlock Text="Red:" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center"/>
+                            <TextBox Style="{StaticResource TextBoxStyle}" Text="{Binding DiskFreeRed, UpdateSourceTrigger=PropertyChanged}" Width="30" HorizontalAlignment="Left" Margin="3,0,0,0"/>
+                            <TextBlock Text="%" Foreground="#CCFFFFFF" FontSize="11" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
-            </Expander>
+                </Border>
+            </Popup>
         </Grid>
     </Border>
 </Window>
