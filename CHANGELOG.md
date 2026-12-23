@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-23
+
+### Changed
+
+- Release packages are now framework-dependent single-file builds instead of self-contained builds, reducing the installed footprint from about 178 MB to about 14 MB. Running the release requires the x64 .NET 10 Desktop Runtime.
+- On startup the widget removes obsolete native libraries and legacy dependency files left by earlier releases.
+
 ## [1.2.1] - 2026-12-23
 
 ### Fixed

@@ -52,7 +52,7 @@ The `Updater` section is bound by AppUp. The main keys used by this application 
 
 | Key | Value | Description |
 |---|---|---|
-| `Updater:CurrentVersion` | `1.2.1` | Installed version compared using Semantic Versioning. The release workflow replaces it with the tag version. |
+| `Updater:CurrentVersion` | `1.2.2` | Installed version compared using Semantic Versioning. The release workflow replaces it with the tag version. |
 | `Updater:TagPrefix` | `HardwareMonitorWidget-` | Only matching GitHub release tags are considered. |
 | `Updater:AssetPrefix` | `HardwareMonitorWidget` | Prefix of the downloaded asset name. |
 | `Updater:Rid` | empty | Empty lets AppUp detect the process RID; the release asset contains `win-x64`. |

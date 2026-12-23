@@ -9,7 +9,7 @@ The application is a single WPF project targeting `net10.0-windows`. It uses `Mi
 | `Views` | Borderless compact window, tray icon, taskbar docking, optional drag handling, popup settings panel, and topmost enforcement. |
 | `ViewModels` | Observable state, threshold levels, polling timer, settings persistence, and update UI state. |
 | `Domain` | `ThresholdEvaluator`, `HardwareMetricsCalculator`, `SettingsNormalizer`, `TaskbarDockLayout`, and `WindowDockPlacement`; pure logic with no UI or I/O. |
-| `Services` | LibreHardwareMonitor adapter, disk space reader, JSON settings store, taskbar docking, and file logger provider. |
+| `Services` | LibreHardwareMonitor adapter, disk space reader, JSON settings store, taskbar docking, file logger provider, and obsolete-file cleanup for upgraded installations. |
 | `Updating` | AppUp coordinator, update launcher, update helper directory/result handling, helper command line, and helper installation runner. |
 | `Options` and `Models` | Strongly typed configuration sections, immutable sensor snapshots, and settings records. |
 
@@ -40,7 +40,7 @@ Section visibility (`ShowCpu`, `ShowGpu`, `ShowRam`, `ShowDisk`) is stored in us
 
 ## Updating
 
-`UpdateCoordinator` wraps `IUpdater` from AppUp, tracks whether a checked update is still available, and prevents installation without a successful check. `UpdateHelperLauncher` copies the application files to a unique directory in `%TEMP%\HardwareMonitorWidget\updater`, renames the copied executable, and starts it with the update metadata; it removes the copied directory if launch preparation fails and cleans old helper directories before starting a new one. `UpdaterHelper` reconstructs a `DownloadedUpdate` and delegates to `UpdateHelperRunner`, which calls `IUpdater.InstallAsync` from that separate process. If installation fails or is cancelled, the runner writes an `UpdateOutcome` to `Storage:UpdateResultFile` and restarts the widget; on the next start `MainViewModel` consumes the failed outcome, shows an error alert, and removes the helper directory. `UpdateHelperLauncher` depends on an interface, and the runner depends on `IUpdater` and `UpdateResultStore`, so both can be tested without starting processes. Stale helper directories older than ten minutes are also removed at application startup.
+`UpdateCoordinator` wraps `IUpdater` from AppUp, tracks whether a checked update is still available, and prevents installation without a successful check. `UpdateHelperLauncher` copies the application files to a unique directory in `%TEMP%\HardwareMonitorWidget\updater`, renames the copied executable, and starts it with the update metadata; it removes the copied directory if launch preparation fails and cleans old helper directories before starting a new one. `UpdaterHelper` reconstructs a `DownloadedUpdate` and delegates to `UpdateHelperRunner`, which calls `IUpdater.InstallAsync` from that separate process. If installation fails or is cancelled, the runner writes an `UpdateOutcome` to `Storage:UpdateResultFile` and restarts the widget; on the next start `MainViewModel` consumes the failed outcome, shows an error alert, and removes the helper directory. `UpdateHelperLauncher` depends on an interface, and the runner depends on `IUpdater` and `UpdateResultStore`, so both can be tested without starting processes. Stale helper directories older than ten minutes are also removed at application startup, and `LegacyInstallationCleaner` removes obsolete native libraries and legacy dependency files left by earlier releases.
 
 ## Logging and errors
 

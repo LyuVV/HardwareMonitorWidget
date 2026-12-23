@@ -14,17 +14,18 @@ The helper is a copy of the running application files in a temporary directory u
 
 ## Release contract
 
-- Tags: `HardwareMonitorWidget-v<version>`, for example `HardwareMonitorWidget-v1.2.1`.
+- Tags: `HardwareMonitorWidget-v<version>`, for example `HardwareMonitorWidget-v1.2.2`.
 - Assets: `HardwareMonitorWidget-<version>-win-x64.zip`.
 - The archive contains the published widget at its root. AppUp checks that an asset starting with `HardwareMonitorWidget` contains the process RID, such as `win-x64`.
+- The release archive is a framework-dependent single-file build of about 14 MB and requires the x64 .NET 10 Desktop Runtime on the target machine.
 - The release workflow rewrites `Updater:CurrentVersion` in the packaged `appsettings.json` to the release version.
 - The release is compared using Semantic Versioning. Tags that are not valid versions after removing the prefix are ignored.
 
 The repository's [release workflow](../.github/workflows/release.yml) creates the release and uploads the archive. Publish by pushing a matching tag:
 
 ```powershell
-git tag HardwareMonitorWidget-v1.2.1
-git push origin HardwareMonitorWidget-v1.2.1
+git tag HardwareMonitorWidget-v1.2.2
+git push origin HardwareMonitorWidget-v1.2.2
 ```
 
 Alternatively run the **Publish release** workflow manually and supply the version. The workflow needs the default `GITHUB_TOKEN` with `contents: write`; the repository workflow declares that permission.

@@ -3,6 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using System.Windows.Threading;
 using HardwareMonitorWidget.Composition;
+using HardwareMonitorWidget.Services;
 using HardwareMonitorWidget.Updating;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -35,6 +36,7 @@ public partial class App : Application
             _services = ApplicationServices.Build(configPath);
             _logger = _services.GetRequiredService<ILogger<App>>();
             DispatcherUnhandledException += OnDispatcherUnhandledException;
+            LegacyInstallationCleaner.Cleanup(AppContext.BaseDirectory, _logger);
             UpdateHelperDirectory.CleanupStale(
                 Path.GetTempPath(),
                 TimeSpan.FromMinutes(10),

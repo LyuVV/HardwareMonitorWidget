@@ -32,7 +32,7 @@ The widget is designed to stay out of the way: it has no title bar, uses a trans
 ## Requirements
 
 - Windows 10 or Windows 11 (x64 for the published release).
-- No separate runtime is needed for the self-contained release archive.
+- The published release requires the x64 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). This keeps the package at about 14 MB; publishing self-contained would bundle the runtime and grow it to roughly 178 MB.
 - To build: .NET SDK 10.0.100 or a newer 10.0 feature band, as pinned by `global.json` (`rollForward: latestFeature`). The build was verified with SDK 10.0.405 targeting `net10.0-windows`.
 
 ## Installation
@@ -75,11 +75,13 @@ dotnet test tests\HardwareMonitorWidget.Tests\HardwareMonitorWidget.Tests.csproj
 dotnet run --project src\HardwareMonitorWidget\HardwareMonitorWidget.csproj
 ```
 
-To produce the self-contained single-file archive used for releases:
+To produce the framework-dependent single-file archive used for releases:
 
 ```powershell
-dotnet publish src\HardwareMonitorWidget\HardwareMonitorWidget.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o artifacts\publish\win-x64
+dotnet publish src\HardwareMonitorWidget\HardwareMonitorWidget.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o artifacts\publish\win-x64
 ```
+
+For a portable build that does not require the .NET 10 Desktop Runtime, publish with `--self-contained true -p:EnableCompressionInSingleFile=true`; the result is a single compressed executable of roughly 77 MB.
 
 ## Repository layout
 
