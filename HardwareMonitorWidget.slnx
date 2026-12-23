@@ -1,3 +1,4 @@
 <Solution>
-  <Project Path="HardwareMonitorWidget/HardwareMonitorWidget.csproj" Id="362aaeef-c4ea-4bad-91b0-7e31e8eb3db0" />
+  <Project Path="src/HardwareMonitorWidget/HardwareMonitorWidget.csproj" Id="362aaeef-c4ea-4bad-91b0-7e31e8eb3db0" />
+  <Project Path="tests/HardwareMonitorWidget.Tests/HardwareMonitorWidget.Tests.csproj" Id="8d1e0575-4c4e-4f0c-9d49-40e0f2d4a6b1" />
 </Solution>

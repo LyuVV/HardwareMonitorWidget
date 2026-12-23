@@ -1,63 +1,108 @@
 # HardwareMonitorWidget
 
-A lightweight, always-on-top Windows desktop widget for monitoring real-time hardware statistics — CPU/GPU load, temperature, and disk space.
+[![License](https://img.shields.io/github/license/LyuVV/HardwareMonitorWidget.svg)](https://github.com/LyuVV/HardwareMonitorWidget/blob/master/LICENSE)
+[![CI](https://github.com/LyuVV/HardwareMonitorWidget/actions/workflows/ci.yml/badge.svg)](https://github.com/LyuVV/HardwareMonitorWidget/actions/workflows/ci.yml)
 
-![Screenshot](screenshot.png)
+![HardwareMonitorWidget icon](icon.png)
+
+A compact, always-on-top Windows desktop widget that shows live CPU, GPU, memory, and disk statistics. It is built with .NET 10 WPF, MaterialDesignInXamlToolkit, LibreHardwareMonitor, and AppUp.
+
+## Overview
+
+The widget is designed to stay out of the way: it has no title bar, uses a transparent background, and lives directly inside the Windows taskbar between the application buttons and the system tray. Sensor values are colour-coded as normal, warning, or critical. AppUp checks GitHub Releases for new versions and applies updates with a restart.
+
+![Hardware Monitor Widget](docs/images/screenshot.png)
 
 ## Features
 
-- **Real-time monitoring**: CPU load (%), CPU temperature (°C), GPU load (%), GPU temperature (°C), free disk space (GB / %)
-- **Draggable, borderless window**: click and drag anywhere to reposition
-- **Always on top**: stays above all other windows
-- **System tray integration**: close minimizes to tray; use the tray icon to restore or exit
-- **Configurable thresholds**: set warning (orange) and critical (red) levels for each metric
-- **Persistent settings**: window position, update interval, monitored drive, and thresholds are saved to `appsettings.json`
+- Real-time CPU, GPU, and memory load and temperature readings, plus free space on a selected drive.
+- Two-row tile layout with compact typography, compact icon toolbar, and toggleable CPU, GPU, RAM, and Disk sections.
+- Configurable warning and critical thresholds for every metric.
+- Always-on-top, borderless dark widget with Material Design icons, tooltips, and accessible names.
+- Transparent rounded widget surface that lets the taskbar show through.
+- Embedded in the taskbar by default; optional free positioning can be enabled in the settings panel.
+- Taskbar placement dropdown with Left, Center, and Right anchor positions.
+- Red circle error icon and yellow triangle warning icon; the message appears in a tooltip on hover and in a popup on click instead of inline text.
+- System tray icon with Show and Exit actions; closing the window hides it to the tray.
+- Automatic update checks on startup and at a configurable interval, with an update button when a release is available.
+- JSON configuration with environment variable overrides, user settings in `%LOCALAPPDATA%`, and a rotating log file.
 
 ## Requirements
 
-- **Windows** (uses Win32 P/Invoke and OpenHardwareMonitor)
-- **.NET Framework 4.8** (Developer Pack / SDK)
-- **Visual Studio 2022** (or later) with the **.NET desktop development** workload
+- Windows 10 or Windows 11 (x64 for the published release).
+- No separate runtime is needed for the self-contained release archive.
+- To build: .NET SDK 10.0.100 or newer, as allowed by `global.json` (the build was verified with SDK 11.0.101 targeting `net10.0-windows`).
 
-## Getting Started
+## Installation
 
-1. Open `HardwareMonitorWidget.slnx` in Visual Studio.
-2. NuGet packages restore automatically on first build. If needed, right-click the solution → **Restore NuGet Packages**.
-3. Build: **Build** → **Build Solution** (or `msbuild` from the command line).
-4. Launch `HardwareMonitorWidget.exe` from `bin\Debug` or `bin\Release`.
+Download the latest `HardwareMonitorWidget-<version>-win-x64.zip` from [GitHub Releases](https://github.com/LyuVV/HardwareMonitorWidget/releases), extract it to a writable folder, and run `HardwareMonitorWidget.exe`.
 
 ## Usage
 
-- The widget appears as a small semi-transparent bar at the last-saved position.
-- Click the gear icon to open the settings panel — adjust the update interval, choose a drive to monitor, and set warning/critical thresholds.
-- Closing the window hides it to the system tray. Right-click the tray icon to show the window or exit the application.
+```powershell
+# Run the application
+.\HardwareMonitorWidget.exe
+```
 
-## Technologies
-
-- **C# / WPF** (.NET Framework 4.8)
-- **MVVM** architecture
-- **OpenHardwareMonitor** — hardware sensor library
-- **Newtonsoft.Json** — settings serialization
+- With `Window:DockToTaskbar` enabled, the widget stays inside the taskbar; choose **Left**, **Center**, or **Right** in the **Taskbar placement** dropdown. Clear **Dock to taskbar** in the settings panel to drag the widget freely and remember its position.
+- Use the **Visible sections** checkboxes to show or hide CPU, GPU, RAM, and Disk. The widget shrinks to fit the remaining sections.
+- Select the gear button to change the polling interval, drive, and thresholds. Changes are saved immediately.
+- Closing the window hides it to the tray. Left-click the tray icon to restore it; right-click it for Show and Exit.
+- The download button appears when a newer release is found. Select it to download the update, restart, and install it.
+- Hover the alert icon to read a message, or select it to pin the message in a popup.
 
 ## Configuration
 
-Settings are stored in `HardwareMonitorWidget\appsettings.json`:
+Application defaults live in `appsettings.json` next to the executable. User preferences are persisted to `%LOCALAPPDATA%\HardwareMonitorWidget\settings.json`, and logs are written to `%LOCALAPPDATA%\HardwareMonitorWidget\logs\widget.log`.
 
-| Setting          | Description                         | Default |
-|------------------|-------------------------------------|---------|
-| `UpdateInterval` | Polling interval in milliseconds    | `1000`  |
-| `MonitorDrive`   | Drive letter to monitor             | `R:\`   |
-| `CpuLoadYellow`  | CPU load warning threshold (%)      | `50`    |
-| `CpuLoadRed`     | CPU load critical threshold (%)     | `80`    |
-| `CpuTempYellow`  | CPU temperature warning threshold   | `60`    |
-| `CpuTempRed`     | CPU temperature critical threshold  | `80`    |
-| `GpuLoadYellow`  | GPU load warning threshold (%)      | `50`    |
-| `GpuLoadRed`     | GPU load critical threshold (%)     | `80`    |
-| `GpuTempYellow`  | GPU temperature warning threshold   | `60`    |
-| `GpuTempRed`     | GPU temperature critical threshold  | `80`    |
-| `DiskFreeYellow` | Free disk space warning threshold   | `10`    |
-| `DiskFreeRed`    | Free disk space critical threshold  | `5`     |
+Settings can be overridden with environment variables using the `HARDWAREMONITOR_` prefix, for example:
+
+```powershell
+$env:HARDWAREMONITOR_Monitoring__UpdateInterval = '500'
+$env:HARDWAREMONITOR_Monitoring__MonitorDrive = 'D:\'
+```
+
+The update feed and every configuration key are described in [Configuration](docs/configuration.md).
+
+## Build & run
+
+```powershell
+dotnet restore HardwareMonitorWidget.slnx
+dotnet build HardwareMonitorWidget.slnx -c Release --no-restore
+dotnet test tests\HardwareMonitorWidget.Tests\HardwareMonitorWidget.Tests.csproj -c Release --no-build --no-restore
+dotnet run --project src\HardwareMonitorWidget\HardwareMonitorWidget.csproj
+```
+
+To produce the self-contained single-file archive used for releases:
+
+```powershell
+dotnet publish src\HardwareMonitorWidget\HardwareMonitorWidget.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o artifacts\publish\win-x64
+```
+
+## Repository layout
+
+```text
+src/HardwareMonitorWidget/          WPF application, services, view models, and update helper
+tests/HardwareMonitorWidget.Tests/  xUnit tests with coverlet coverage
+docs/                               Configuration, update, architecture, and development guides
+.github/workflows/                  CI and release packaging workflows
+```
+
+## Notes & limitations
+
+- Sensor availability depends on LibreHardwareMonitor and hardware drivers. A reading that is unavailable is shown as `—`; some CPU temperatures require elevated access.
+- The built-in installer does not request elevation. The application folder must be writable by the current user.
+- Updates only install from release assets named `HardwareMonitorWidget-<version>-win-x64.zip`.
+- Private release repositories require the `APPUP_GITHUB_TOKEN` environment variable with read access to the repository.
+- Windows does not reserve taskbar space for third-party widgets. Choose a placement and visible sections that leave enough room; a crowded taskbar may place the widget over task buttons.
+
+## Documentation
+
+- [Configuration](docs/configuration.md)
+- [Automatic updates](docs/updates.md)
+- [Architecture](docs/architecture.md)
+- [Development](docs/development.md)
 
 ## License
 
-This project is provided as-is. See the source files for author and copyright information.
+MIT. See [LICENSE](LICENSE).

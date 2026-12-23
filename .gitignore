@@ -13,6 +13,18 @@
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 
+# Local configuration and secrets
+.env
+appsettings.*.local.json
+appsettings.local.json
+
+# Test and coverage artifacts
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+artifacts/
+
 # Mono auto generated files
 mono_crash.*
 
