@@ -91,7 +91,7 @@ public partial class MainWindow : Window
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
-        _taskbarDocking.Initialize(this);
+        _taskbarDocking.Initialize(new WindowInteropHelper(this).Handle);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -104,7 +104,7 @@ public partial class MainWindow : Window
                  IsLoaded &&
                  _viewModel.DockToTaskbar)
         {
-            _taskbarDocking.Refresh(this, _windowOptions.DockMargin, _viewModel.TaskbarPlacement);
+            RefreshTaskbarDock();
         }
         else if (e.PropertyName == nameof(MainViewModel.HasAlert) && !_viewModel.HasAlert)
         {
@@ -116,7 +116,7 @@ public partial class MainWindow : Window
     {
         if (IsLoaded && _viewModel.DockToTaskbar)
         {
-            _taskbarDocking.Refresh(this, _windowOptions.DockMargin, _viewModel.TaskbarPlacement);
+            RefreshTaskbarDock();
         }
     }
 
@@ -154,7 +154,7 @@ public partial class MainWindow : Window
 
     private void OnWindowLoaded(object sender, RoutedEventArgs e)
     {
-        _taskbarDocking.Initialize(this);
+        _taskbarDocking.Initialize(new WindowInteropHelper(this).Handle);
         if (_viewModel.DockToTaskbar)
         {
             ApplyDockMode();
@@ -188,11 +188,21 @@ public partial class MainWindow : Window
 
     private void DockToTaskbar()
     {
-        if (!_taskbarDocking.TryDock(this, _windowOptions.DockMargin, _viewModel.TaskbarPlacement))
+        if (!_taskbarDocking.TryDock(ActualWidth, ActualHeight, _windowOptions.DockMargin, _viewModel.TaskbarPlacement))
         {
             _logger.LogWarning("The widget could not be docked inside the taskbar; keeping it in the work area.");
             RestoreFreePlacement();
         }
+    }
+
+    private void RefreshTaskbarDock()
+    {
+        _taskbarDocking.Refresh(
+            IsVisible,
+            ActualWidth,
+            ActualHeight,
+            _windowOptions.DockMargin,
+            _viewModel.TaskbarPlacement);
     }
 
     private void ApplyDockMode()
@@ -208,7 +218,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            _taskbarDocking.Undock(this);
+            _taskbarDocking.Undock();
             RestoreFreePlacement();
             AssertTopmost();
         }
@@ -235,7 +245,7 @@ public partial class MainWindow : Window
     {
         if (_viewModel.DockToTaskbar)
         {
-            _taskbarDocking.Refresh(this, _windowOptions.DockMargin, _viewModel.TaskbarPlacement);
+            RefreshTaskbarDock();
         }
         else
         {
@@ -293,7 +303,7 @@ public partial class MainWindow : Window
         WindowState = WindowState.Normal;
         if (_viewModel.DockToTaskbar)
         {
-            _taskbarDocking.Refresh(this, _windowOptions.DockMargin, _viewModel.TaskbarPlacement);
+            RefreshTaskbarDock();
         }
         else
         {

@@ -9,7 +9,7 @@ A compact, always-on-top Windows desktop widget that shows live CPU, GPU, memory
 
 ## Overview
 
-The widget is designed to stay out of the way: it has no title bar, uses a transparent background, and lives directly inside the Windows taskbar between the application buttons and the system tray. Sensor values are colour-coded as normal, warning, or critical. AppUp checks GitHub Releases for new versions and applies updates with a restart.
+The widget is designed to stay out of the way: it has no title bar, uses a transparent background, and is positioned inside the Windows taskbar at a configurable anchor (`Left`, `Center`, or `Right`). It is a top-level topmost tool window rather than an owner-owned child of Explorer, so it survives Explorer restarts and re-docks onto the new taskbar. Sensor values are colour-coded as normal, warning, or critical. AppUp checks GitHub Releases for new versions and applies updates with a restart.
 
 ![Hardware Monitor Widget](docs/images/screenshot.png)
 
@@ -17,21 +17,23 @@ The widget is designed to stay out of the way: it has no title bar, uses a trans
 
 - Real-time CPU, GPU, and memory load and temperature readings, plus free space on a selected drive.
 - Two-row tile layout with compact typography, compact icon toolbar, and toggleable CPU, GPU, RAM, and Disk sections.
-- Configurable warning and critical thresholds for every metric.
+- Configurable warning and critical thresholds for every metric, with inline validation in the settings panel: out-of-range or misordered values are rejected with a visible message and are not saved.
 - Always-on-top, borderless dark widget with Material Design icons, tooltips, and accessible names.
 - Transparent rounded widget surface that lets the taskbar show through.
 - Embedded in the taskbar by default; optional free positioning can be enabled in the settings panel.
-- Taskbar placement dropdown with Left, Center, and Right anchor positions.
+- Taskbar placement dropdown with Left, Center, and Right anchor positions on horizontal and vertical taskbars.
+- Durable taskbar docking: the widget is not owned by `Shell_TrayWnd`, and it re-docks automatically after Explorer restarts, taskbar layout changes, or DPI changes.
 - Red circle error icon and yellow triangle warning icon; the message appears in a tooltip on hover and in a popup on click instead of inline text.
 - System tray icon with Show and Exit actions; closing the window hides it to the tray.
 - Automatic update checks on startup and at a configurable interval, with an update button when a release is available.
+- Update failure recovery: if the helper cannot install an update, it records the failure and restarts the widget, which shows an error alert; failed and stale helper directories are cleaned up.
 - JSON configuration with environment variable overrides, user settings in `%LOCALAPPDATA%`, and a rotating log file.
 
 ## Requirements
 
 - Windows 10 or Windows 11 (x64 for the published release).
 - No separate runtime is needed for the self-contained release archive.
-- To build: .NET SDK 10.0.100 or newer, as allowed by `global.json` (the build was verified with SDK 11.0.101 targeting `net10.0-windows`).
+- To build: .NET SDK 10.0.100 or a newer 10.0 feature band, as pinned by `global.json` (`rollForward: latestFeature`). The build was verified with SDK 10.0.405 targeting `net10.0-windows`.
 
 ## Installation
 
@@ -46,9 +48,9 @@ Download the latest `HardwareMonitorWidget-<version>-win-x64.zip` from [GitHub R
 
 - With `Window:DockToTaskbar` enabled, the widget stays inside the taskbar; choose **Left**, **Center**, or **Right** in the **Taskbar placement** dropdown. Clear **Dock to taskbar** in the settings panel to drag the widget freely and remember its position.
 - Use the **Visible sections** checkboxes to show or hide CPU, GPU, RAM, and Disk. The widget shrinks to fit the remaining sections.
-- Select the gear button to change the polling interval, drive, and thresholds. Changes are saved immediately.
+- Select the gear button to change the polling interval, drive, and thresholds. Valid changes are saved immediately; invalid threshold values are rejected inline with an explanatory message.
 - Closing the window hides it to the tray. Left-click the tray icon to restore it; right-click it for Show and Exit.
-- The download button appears when a newer release is found. Select it to download the update, restart, and install it.
+- The download button appears when a newer release is found. Select it to download the update, start the helper, and restart; if installation fails, the widget is restarted with an error alert describing the failure.
 - Hover the alert icon to read a message, or select it to pin the message in a popup.
 
 ## Configuration
@@ -94,7 +96,7 @@ docs/                               Configuration, update, architecture, and dev
 - The built-in installer does not request elevation. The application folder must be writable by the current user.
 - Updates only install from release assets named `HardwareMonitorWidget-<version>-win-x64.zip`.
 - Private release repositories require the `APPUP_GITHUB_TOKEN` environment variable with read access to the repository.
-- Windows does not reserve taskbar space for third-party widgets. Choose a placement and visible sections that leave enough room; a crowded taskbar may place the widget over task buttons.
+- Windows does not reserve taskbar space for third-party widgets. The widget is positioned at the chosen taskbar anchor; a crowded taskbar may place it over task buttons, so choose a placement and visible sections that leave enough room.
 
 ## Documentation
 

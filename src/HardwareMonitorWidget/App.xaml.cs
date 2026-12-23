@@ -35,6 +35,11 @@ public partial class App : Application
             _services = ApplicationServices.Build(configPath);
             _logger = _services.GetRequiredService<ILogger<App>>();
             DispatcherUnhandledException += OnDispatcherUnhandledException;
+            UpdateHelperDirectory.CleanupStale(
+                Path.GetTempPath(),
+                TimeSpan.FromMinutes(10),
+                keepDirectory: null,
+                _logger);
 
             var window = _services.GetRequiredService<Views.MainWindow>();
             MainWindow = window;

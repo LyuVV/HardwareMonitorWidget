@@ -1,63 +1,92 @@
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using AppUp;
 using Microsoft.Extensions.Logging;
 
 namespace HardwareMonitorWidget.Updating;
 
-[ExcludeFromCodeCoverage]
 public sealed class UpdateHelperLauncher : IUpdateLauncher
 {
-    private const string HelperExecutableName = "HardwareMonitorWidget.Updater.exe";
     private readonly ILogger<UpdateHelperLauncher> _logger;
+    private readonly IUpdateHelperProcessStarter _processStarter;
+    private readonly string _tempDirectory;
+    private readonly string _applicationDirectory;
+    private readonly string? _processPath;
 
     public UpdateHelperLauncher(ILogger<UpdateHelperLauncher> logger)
+        : this(
+            logger,
+            new ProcessUpdateHelperStarter(),
+            Path.GetTempPath(),
+            AppContext.BaseDirectory,
+            Environment.ProcessPath)
+    {
+    }
+
+    public UpdateHelperLauncher(
+        ILogger<UpdateHelperLauncher> logger,
+        IUpdateHelperProcessStarter processStarter,
+        string tempDirectory,
+        string applicationDirectory,
+        string? processPath)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _processStarter = processStarter ?? throw new ArgumentNullException(nameof(processStarter));
+        _tempDirectory = tempDirectory ?? throw new ArgumentNullException(nameof(tempDirectory));
+        _applicationDirectory = applicationDirectory ?? throw new ArgumentNullException(nameof(applicationDirectory));
+        _processPath = processPath;
     }
 
     public void Launch(DownloadedUpdate update)
     {
         ArgumentNullException.ThrowIfNull(update);
 
-        string currentExecutable = Environment.ProcessPath
+        string currentExecutable = _processPath
             ?? throw new InvalidOperationException("The current executable path could not be determined.");
         if (Path.GetFileNameWithoutExtension(currentExecutable).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException("Self-update requires the published application executable.");
         }
 
-        string applicationDirectory = AppContext.BaseDirectory;
-        string helperDirectory = Path.Combine(
-            Path.GetTempPath(),
-            "HardwareMonitorWidget",
-            "updater",
-            Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(helperDirectory);
-        string helperExecutable = Path.Combine(helperDirectory, HelperExecutableName);
+        UpdateHelperDirectory.CleanupStale(_tempDirectory, TimeSpan.Zero, keepDirectory: null, _logger);
+        string helperDirectory = UpdateHelperDirectory.Create(_tempDirectory);
+        try
+        {
+            string helperExecutable = Path.Combine(helperDirectory, UpdateHelperDirectory.HelperExecutableName);
+            CopyApplicationFiles(_applicationDirectory, currentExecutable, helperDirectory, helperExecutable);
 
-        CopyApplicationFiles(applicationDirectory, currentExecutable, helperDirectory, helperExecutable);
+            ProcessStartInfo startInfo = BuildStartInfo(update, helperExecutable, currentExecutable);
+            using IUpdateHelperProcess process = _processStarter.Start(startInfo);
+            _logger.LogInformation(
+                "Started update helper process {ProcessId} from {HelperDirectory}.",
+                process.Id,
+                helperDirectory);
+        }
+        catch
+        {
+            UpdateHelperDirectory.TryDelete(helperDirectory, _tempDirectory, _logger);
+            throw;
+        }
+    }
 
+    private ProcessStartInfo BuildStartInfo(
+        DownloadedUpdate update,
+        string helperExecutable,
+        string currentExecutable)
+    {
         var startInfo = new ProcessStartInfo(helperExecutable)
         {
             UseShellExecute = false,
-            WorkingDirectory = applicationDirectory,
+            WorkingDirectory = _applicationDirectory,
             CreateNoWindow = true,
             WindowStyle = ProcessWindowStyle.Hidden,
         };
         AddArgument(startInfo, "--update-file", update.FilePath);
         AddArgument(startInfo, "--release-tag", update.Release.TagName);
         AddArgument(startInfo, "--asset-name", update.Asset.Name);
-        AddArgument(startInfo, "--application-directory", applicationDirectory);
+        AddArgument(startInfo, "--application-directory", _applicationDirectory);
         AddArgument(startInfo, "--main-executable", currentExecutable);
-        AddArgument(startInfo, "--config", Path.Combine(applicationDirectory, "appsettings.json"));
-
-        using Process process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("The update helper process could not be started.");
-        _logger.LogInformation(
-            "Started update helper process {ProcessId} from {HelperDirectory}.",
-            process.Id,
-            helperDirectory);
+        AddArgument(startInfo, "--config", Path.Combine(_applicationDirectory, "appsettings.json"));
+        return startInfo;
     }
 
     private static void CopyApplicationFiles(

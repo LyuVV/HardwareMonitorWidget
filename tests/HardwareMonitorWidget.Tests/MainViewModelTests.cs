@@ -29,6 +29,7 @@ public sealed class MainViewModelTests : IDisposable
     private readonly FakeHardwareMonitorService _monitor = new();
     private readonly FakeUpdateCoordinator _coordinator = new();
     private readonly SettingsService _settingsService;
+    private readonly UpdateResultStore _updateResultStore;
     private readonly MainViewModel _viewModel;
 
     public MainViewModelTests()
@@ -38,10 +39,12 @@ public sealed class MainViewModelTests : IDisposable
             MsOptions.Create(new WindowOptions()),
             MsOptions.Create(new StorageOptions { SettingsFile = Path.Combine(_directory, "settings.json") }),
             NullLogger<SettingsService>.Instance);
+        _updateResultStore = CreateUpdateResultStore();
         _viewModel = new MainViewModel(
             _settingsService,
             _monitor,
             _coordinator,
+            _updateResultStore,
             MsOptions.Create(new UpdateBehaviorOptions
             {
                 CheckOnStartup = false,
@@ -604,21 +607,172 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Constructor_WithPendingUpdateFailure_ShowsErrorAlertAndCleansHelperDirectory()
+    {
+        UpdateResultStore store = CreateUpdateResultStore();
+        string helperDirectory = UpdateHelperDirectory.Create(Path.GetTempPath());
+        File.WriteAllText(Path.Combine(helperDirectory, "helper.txt"), "content");
+        store.Save(new UpdateOutcome(false, "Access denied.", helperDirectory));
+
+        using var viewModel = new MainViewModel(
+            _settingsService,
+            _monitor,
+            _coordinator,
+            store,
+            MsOptions.Create(new UpdateBehaviorOptions()),
+            NullLogger<MainViewModel>.Instance);
+
+        Assert.Equal(AlertSeverity.Error, viewModel.AlertSeverity);
+        Assert.True(viewModel.HasAlert);
+        Assert.True(viewModel.IsErrorAlert);
+        Assert.Contains("Update failed", viewModel.AlertMessage);
+        Assert.Contains("Access denied.", viewModel.AlertMessage);
+        Assert.Null(store.TakeResult());
+        Assert.False(Directory.Exists(helperDirectory));
+    }
+
+    [Fact]
+    public async Task Constructor_WithPendingUpdateFailure_AutomaticNoUpdateCheckPreservesErrorUntilUserAcknowledges()
+    {
+        UpdateResultStore store = CreateUpdateResultStore();
+        store.Save(new UpdateOutcome(false, "Access denied."));
+        using var viewModel = new MainViewModel(
+            _settingsService,
+            _monitor,
+            _coordinator,
+            store,
+            MsOptions.Create(new UpdateBehaviorOptions()),
+            NullLogger<MainViewModel>.Instance);
+        _coordinator.CheckResult = UpdateCheckResult.Success("1.1.0", Release, false, "You are up to date.");
+
+        await viewModel.CheckForUpdatesAsync(userInitiated: false);
+        Assert.Equal(AlertSeverity.Error, viewModel.AlertSeverity);
+        Assert.Contains("Access denied.", viewModel.AlertMessage);
+
+        await viewModel.CheckForUpdatesAsync(userInitiated: true);
+        Assert.Equal(AlertSeverity.None, viewModel.AlertSeverity);
+        Assert.False(viewModel.HasAlert);
+    }
+
+    [Fact]
+    public void Constructor_IgnoresSuccessfulPendingUpdateOutcome()
+    {
+        UpdateResultStore store = CreateUpdateResultStore();
+        store.Save(new UpdateOutcome(true, "Installed."));
+
+        using var viewModel = new MainViewModel(
+            _settingsService,
+            _monitor,
+            _coordinator,
+            store,
+            MsOptions.Create(new UpdateBehaviorOptions()),
+            NullLogger<MainViewModel>.Instance);
+
+        Assert.Equal(AlertSeverity.None, viewModel.AlertSeverity);
+        Assert.False(viewModel.HasAlert);
+    }
+
+    [Fact]
+    public void ThresholdSetters_RejectInvalidValuesWithInlineErrorAndKeepSavedSettings()
+    {
+        Assert.False(_viewModel.HasThresholdError);
+        Assert.Equal(string.Empty, _viewModel.ThresholdError);
+
+        _viewModel.CpuLoadWarning = 101;
+        Assert.Equal(50, _viewModel.CpuLoadWarning);
+        Assert.True(_viewModel.HasThresholdError);
+        Assert.Contains("CPU load threshold must be between 0 and 100.", _viewModel.ThresholdError);
+
+        _viewModel.CpuLoadWarning = 80;
+        Assert.Equal(50, _viewModel.CpuLoadWarning);
+        Assert.Contains("CPU load warning must be less than critical.", _viewModel.ThresholdError);
+
+        _viewModel.CpuLoadCritical = 40;
+        Assert.Equal(80, _viewModel.CpuLoadCritical);
+        Assert.Contains("less than critical", _viewModel.ThresholdError);
+
+        _viewModel.CpuTempWarning = 80;
+        Assert.Equal(60, _viewModel.CpuTempWarning);
+        Assert.Contains("CPU temperature warning must be less than critical.", _viewModel.ThresholdError);
+
+        _viewModel.CpuTempCritical = 40;
+        Assert.Equal(80, _viewModel.CpuTempCritical);
+        Assert.Contains("CPU temperature", _viewModel.ThresholdError);
+
+        _viewModel.GpuLoadWarning = 90;
+        Assert.Equal(50, _viewModel.GpuLoadWarning);
+        Assert.Contains("GPU load warning must be less than critical.", _viewModel.ThresholdError);
+
+        _viewModel.GpuLoadCritical = -1;
+        Assert.Equal(80, _viewModel.GpuLoadCritical);
+        Assert.Contains("GPU load threshold must be between 0 and 100.", _viewModel.ThresholdError);
+
+        _viewModel.GpuTempWarning = 80;
+        Assert.Equal(60, _viewModel.GpuTempWarning);
+        Assert.Contains("GPU temperature warning must be less than critical.", _viewModel.ThresholdError);
+
+        _viewModel.GpuTempCritical = 30;
+        Assert.Equal(80, _viewModel.GpuTempCritical);
+        Assert.Contains("GPU temperature", _viewModel.ThresholdError);
+
+        _viewModel.RamLoadWarning = 85;
+        Assert.Equal(50, _viewModel.RamLoadWarning);
+        Assert.Contains("RAM load warning must be less than critical.", _viewModel.ThresholdError);
+
+        _viewModel.RamLoadCritical = 20;
+        Assert.Equal(80, _viewModel.RamLoadCritical);
+        Assert.Contains("RAM load", _viewModel.ThresholdError);
+
+        _viewModel.DiskFreeWarningPercent = 5;
+        Assert.Equal(10, _viewModel.DiskFreeWarningPercent);
+        Assert.Contains("Disk free space warning must be greater than critical.", _viewModel.ThresholdError);
+
+        _viewModel.DiskFreeCriticalPercent = 20;
+        Assert.Equal(5, _viewModel.DiskFreeCriticalPercent);
+        Assert.Contains("Disk free space", _viewModel.ThresholdError);
+
+        _viewModel.DiskFreeWarningPercent = double.NaN;
+        Assert.Equal(10, _viewModel.DiskFreeWarningPercent);
+        Assert.Contains("Disk free space threshold must be between 0 and 100.", _viewModel.ThresholdError);
+
+        AppSettings saved = _settingsService.LoadSettings();
+        Assert.Equal(50, saved.CpuLoadWarning);
+        Assert.Equal(80, saved.CpuLoadCritical);
+        Assert.Equal(60, saved.CpuTempWarning);
+        Assert.Equal(80, saved.CpuTempCritical);
+        Assert.Equal(50, saved.GpuLoadWarning);
+        Assert.Equal(80, saved.GpuLoadCritical);
+        Assert.Equal(60, saved.GpuTempWarning);
+        Assert.Equal(80, saved.GpuTempCritical);
+        Assert.Equal(50, saved.RamLoadWarning);
+        Assert.Equal(80, saved.RamLoadCritical);
+        Assert.Equal(10, saved.DiskFreeWarningPercent);
+        Assert.Equal(5, saved.DiskFreeCriticalPercent);
+
+        _viewModel.CpuLoadWarning = 45;
+        Assert.False(_viewModel.HasThresholdError);
+        Assert.Equal(string.Empty, _viewModel.ThresholdError);
+        Assert.Equal(45, _viewModel.CpuLoadWarning);
+    }
+
+    [Fact]
     public void Constructor_RejectsNullDependencies()
     {
         IOptions<UpdateBehaviorOptions> options = MsOptions.Create(new UpdateBehaviorOptions());
         var logger = NullLogger<MainViewModel>.Instance;
 
         Assert.Throws<ArgumentNullException>(() =>
-            new MainViewModel(null!, _monitor, _coordinator, options, logger));
+            new MainViewModel(null!, _monitor, _coordinator, _updateResultStore, options, logger));
         Assert.Throws<ArgumentNullException>(() =>
-            new MainViewModel(_settingsService, null!, _coordinator, options, logger));
+            new MainViewModel(_settingsService, null!, _coordinator, _updateResultStore, options, logger));
         Assert.Throws<ArgumentNullException>(() =>
-            new MainViewModel(_settingsService, _monitor, null!, options, logger));
+            new MainViewModel(_settingsService, _monitor, null!, _updateResultStore, options, logger));
         Assert.Throws<ArgumentNullException>(() =>
-            new MainViewModel(_settingsService, _monitor, _coordinator, null!, logger));
+            new MainViewModel(_settingsService, _monitor, _coordinator, null!, options, logger));
         Assert.Throws<ArgumentNullException>(() =>
-            new MainViewModel(_settingsService, _monitor, _coordinator, options, null!));
+            new MainViewModel(_settingsService, _monitor, _coordinator, _updateResultStore, null!, logger));
+        Assert.Throws<ArgumentNullException>(() =>
+            new MainViewModel(_settingsService, _monitor, _coordinator, _updateResultStore, options, null!));
     }
 
     public void Dispose()
@@ -629,6 +783,11 @@ public sealed class MainViewModelTests : IDisposable
             Directory.Delete(_directory, recursive: true);
         }
     }
+
+    private UpdateResultStore CreateUpdateResultStore() =>
+        new(
+            MsOptions.Create(new StorageOptions { UpdateResultFile = Path.Combine(_directory, "update-result.json") }),
+            NullLogger<UpdateResultStore>.Instance);
 
     private static async Task WaitUntilAsync(Func<bool> condition, int timeoutMilliseconds = 5000)
     {

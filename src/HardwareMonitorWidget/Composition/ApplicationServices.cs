@@ -54,7 +54,9 @@ public static class ApplicationServices
         }
 
         services.AddSingleton<SettingsService>();
+        services.AddSingleton<UpdateResultStore>();
         services.AddSingleton<IHardwareMonitorService, LibreHardwareMonitorService>();
+        services.AddSingleton<ITaskbarNativeApi, Win32TaskbarNativeApi>();
         services.AddSingleton<TaskbarDockingService>();
         services.AddSingleton<IUpdateLauncher, UpdateHelperLauncher>();
         services.AddSingleton<IUpdateCoordinator, UpdateCoordinator>();

@@ -6,13 +6,19 @@ on:
       - main
       - master
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-test:
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -20,7 +26,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v4
         with:
-          global-json-file: global.json
+          dotnet-version: 10.0.x
 
       - name: Restore
         run: dotnet restore HardwareMonitorWidget.slnx
@@ -32,10 +38,25 @@ jobs:
         run: dotnet format HardwareMonitorWidget.slnx --no-restore --verify-no-changes
 
       - name: Test with coverage
-        run: dotnet test tests/HardwareMonitorWidget.Tests/HardwareMonitorWidget.Tests.csproj -c Release --no-build --no-restore --collect:"XPlat Code Coverage" --results-directory artifacts/coverage
+        run: dotnet test tests/HardwareMonitorWidget.Tests/HardwareMonitorWidget.Tests.csproj -c Release --no-build --no-restore --collect:"XPlat Code Coverage" --results-directory artifacts/coverage --logger "console;verbosity=normal"
+
+      - name: Check coverage threshold
+        shell: pwsh
+        run: |
+          $coverageFile = Get-ChildItem -Path artifacts/coverage -Recurse -Filter coverage.cobertura.xml | Select-Object -First 1
+          if (-not $coverageFile) { throw 'Coverage report was not produced.' }
+          [xml]$coverage = Get-Content -LiteralPath $coverageFile.FullName
+          $lineRate = [double]$coverage.coverage.'line-rate' * 100
+          $branchRate = [double]$coverage.coverage.'branch-rate' * 100
+          Write-Host ("Line coverage: {0:N1}% (minimum 90%)" -f $lineRate)
+          Write-Host ("Branch coverage: {0:N1}% (minimum 85%)" -f $branchRate)
+          if ($lineRate -lt 90) { throw "Line coverage $([math]::Round($lineRate, 1))% is below 90%." }
+          if ($branchRate -lt 85) { throw "Branch coverage $([math]::Round($branchRate, 1))% is below 85%." }
 
       - name: Upload coverage
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: coverage
           path: artifacts/coverage
+          if-no-files-found: warn

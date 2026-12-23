@@ -1,9 +1,7 @@
 using System.CommandLine;
-using System.Diagnostics.CodeAnalysis;
 
 namespace HardwareMonitorWidget.Updating;
 
-[ExcludeFromCodeCoverage]
 public static class UpdaterCommandLine
 {
     private static readonly Option<string?> UpdateFile = new("--update-file")

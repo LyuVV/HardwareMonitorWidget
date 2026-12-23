@@ -6,11 +6,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
 ### Added
 
-- Taskbar-embedded placement: the widget is now a taskbar-owned topmost window positioned inside the Windows taskbar between task buttons and the system tray.
+- Taskbar docking: the widget is a top-level topmost tool window positioned inside the Windows taskbar at a configurable **Left**, **Center**, or **Right** anchor, including vertical taskbars and high-DPI displays.
 - Settings checkboxes to show or hide the CPU, GPU, RAM, and Disk sections.
 - A **Dock to taskbar** checkbox in the settings panel for `Window:DockToTaskbar`.
+- Inline threshold validation in the settings panel: out-of-range or misordered warning and critical values are rejected with a visible message and are not saved.
+- Update failure recovery: the helper records the failure in `%LOCALAPPDATA%\HardwareMonitorWidget\update-result.json`, restarts the widget, and the widget shows an error alert describing what failed.
+- Automatic cleanup of failed and stale temporary update helper directories.
 - Alert indicator icons: a red exclamation circle for errors and an amber exclamation triangle for warnings, with the message shown on hover and on click.
 - Taskbar placement dropdown in the settings panel with Left, Center, and Right options, persisted as `Window:TaskbarPlacement`.
 
@@ -18,12 +23,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The main widget no longer displays inline status text and is more compact in both width and height.
 - The main widget surface is transparent, while the settings popup stays opaque for readability.
+- Taskbar docking no longer makes the widget an owned window of `Shell_TrayWnd`; it stays top-level and re-docks every second, so it survives Explorer restarts and follows taskbar bounds changes.
+- `global.json` now pins builds to the 10.0 SDK feature bands (`rollForward: latestFeature`) instead of rolling forward to newer major SDKs.
+- Pure taskbar layout, docking state transitions, converter mapping, update-helper directory/result handling, helper installation flow, and updater command-line parsing are covered by unit tests; taskbar layout is extracted into the pure `TaskbarDockLayout` domain type.
 
 ### Fixed
 
 - Settings input text, borders, caret, and backgrounds now contrast clearly with the dark panel.
 - Turning taskbar docking off restores the window above the taskbar without hiding it.
 - RAM now reports the physical memory hardware group instead of the virtual-memory group, so a 32 GB PC shows about 31.9 GB total rather than 58.9 GB.
+- Taskbar docking recovers after Explorer restarts or taskbar handle changes instead of losing the widget window.
+- The update helper cleans up its copied files when it cannot start and no longer exits silently when its configuration is missing; it attempts to restart the widget so the failure is visible.
 
 ## [1.1.0] - 2026-12-23
 
@@ -32,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Memory usage monitoring through LibreHardwareMonitor.
 - Automatic update checks and one-click installation through AppUp, with an in-app helper process for replacing files and restarting.
 - Configurable JSON logging to a rotating local log file.
-- xUnit test project with coverlet coverage for thresholds, sensor aggregation, settings, update coordination, and the view model.
+- xUnit test project with coverlet coverage for thresholds, sensor aggregation, settings, update coordination, taskbar layout and docking, updating helpers, and the view model.
 - GitHub Actions workflows for continuous integration and release packaging.
 
 ### Changed
@@ -49,7 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Window positions on monitors with negative coordinates are preserved.
 - Settings writes are atomic and invalid or corrupt settings fall back to configured defaults.
 - Disk free-space thresholds consistently use free-space percentages.
-- Startup configuration errors are logged before the error dialog is shown.
+- Startup failures show an error dialog; failures after logging is configured are also logged.
 - Settings input fields now use a contrasting surface, visible border, and light text on the dark panel.
 
 ### Removed

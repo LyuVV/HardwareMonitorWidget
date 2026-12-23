@@ -36,7 +36,7 @@ Nested environment variables use a double underscore, for example `HARDWAREMONIT
 
 For load and temperature values, the critical level applies when the value is greater than or equal to the critical threshold, and warning applies from the warning threshold upward. For free disk space the comparison is reversed: critical applies at or below the critical threshold.
 
-Changes made in the settings panel are written to the user settings file after each change. Section visibility is stored as `ShowCpu`, `ShowGpu`, `ShowRam`, and `ShowDisk`; dividers are hidden automatically when they have no visible neighbour. Window coordinates are saved when a drag finishes and when the window closes. Negative coordinates are supported for secondary monitors.
+Changes made in the settings panel are written to the user settings file after each valid change. Invalid threshold edits are rejected before saving and show an inline error: thresholds must be between 0 and 100, warning must be below critical for load and temperature, and warning must be above critical for free disk space. Section visibility is stored as `ShowCpu`, `ShowGpu`, `ShowRam`, and `ShowDisk`; dividers are hidden automatically when they have no visible neighbour. Window coordinates are saved when a drag finishes and when the window closes. Negative coordinates are supported for secondary monitors.
 
 Invalid persisted values, such as a non-positive interval, a blank drive, out-of-range thresholds, or warning and critical thresholds in the wrong order, are replaced with values from `appsettings.json`. A corrupt or unreadable file also falls back to the configured defaults.
 
@@ -52,7 +52,7 @@ The `Updater` section is bound by AppUp. The main keys used by this application 
 
 | Key | Value | Description |
 |---|---|---|
-| `Updater:CurrentVersion` | `1.1.0` | Installed version compared using Semantic Versioning. The release workflow replaces it with the tag version. |
+| `Updater:CurrentVersion` | `1.2.0` | Installed version compared using Semantic Versioning. The release workflow replaces it with the tag version. |
 | `Updater:TagPrefix` | `HardwareMonitorWidget-` | Only matching GitHub release tags are considered. |
 | `Updater:AssetPrefix` | `HardwareMonitorWidget` | Prefix of the downloaded asset name. |
 | `Updater:Rid` | empty | Empty lets AppUp detect the process RID; the release asset contains `win-x64`. |
@@ -70,20 +70,21 @@ Do not put a GitHub token in `appsettings.json`. For a private repository set `A
 
 | Key | Default | Description |
 |---|---|---|
-| `Window:DockToTaskbar` | `true` | Keep the widget inside the primary taskbar between the task buttons and the system tray. Set to `false` or clear **Dock to taskbar** in the settings panel to allow dragging and restore the saved position. |
+| `Window:DockToTaskbar` | `true` | Keep the widget inside the primary taskbar at the configured anchor. Set to `false` or clear **Dock to taskbar** in the settings panel to allow dragging and restore the saved position. |
 | `Window:DockMargin` | `6` | Gap in WPF device-independent pixels between the docked widget and the system-tray area (or the taskbar edge on a vertical taskbar). |
 | `Window:TaskbarPlacement` | `Left` | Anchor position inside the taskbar: `Left` (left edge plus margin), `Center` (centered on the taskbar), or `Right` (just before the system tray). On a vertical taskbar the same values map to top, middle, and bottom. |
 
-The dock position is recalculated from the taskbar and `TrayNotifyWnd` rectangles every second and after every size change, so it follows taskbar layout changes. The widget is a taskbar-owned topmost window with a transparent rounded surface, which keeps WPF rendering and popups intact while sitting inside the taskbar bounds. Dragging is disabled while `DockToTaskbar` is `true`. The settings panel opens upward from the widget. Windows does not reserve taskbar space for third-party widgets; if the taskbar is crowded, choose another placement or hide sections to reduce the widget width.
+The dock position is recalculated from the taskbar and `TrayNotifyWnd` rectangles every second and after every size change, so it follows taskbar layout changes, DPI changes, and auto-hide bounds. The widget is a top-level topmost tool window with a transparent rounded surface; it is not owned by `Shell_TrayWnd`, so an Explorer restart does not destroy it and the next refresh re-docks it onto the replacement taskbar. Dragging is disabled while `DockToTaskbar` is `true`. The settings panel opens upward from the widget. Windows does not reserve taskbar space for third-party widgets; if the taskbar is crowded, choose another placement or hide sections to reduce the widget width.
 
 ## Storage and logging
 
 | Key | Default | Description |
 |---|---|---|
 | `Storage:SettingsFile` | `%LOCALAPPDATA%\HardwareMonitorWidget\settings.json` | Path of the persisted user settings. Environment variables are expanded. |
+| `Storage:UpdateResultFile` | `%LOCALAPPDATA%\HardwareMonitorWidget\update-result.json` | Path where the update helper records a failed installation outcome for the next widget start. Environment variables are expanded. |
 | `Logging:LogLevel:Default` | `Information` | Minimum level for the default logging category. |
 | `Logging:LogLevel:Microsoft` | `Warning` | Minimum level for Microsoft framework categories. |
 | `Logging:File:Path` | `%LOCALAPPDATA%\HardwareMonitorWidget\logs\widget.log` | Log file path. Omit the setting to disable the file logger. |
 | `Logging:File:MaxFileSizeBytes` | `5242880` | When the next entry would exceed this size the current file becomes `widget.log.old`. |
 
-Logging uses `Microsoft.Extensions.Logging` with levels configurable through the `Logging:LogLevel` section. The supplied configuration writes to the local file and to the debugger output.
+Logging uses `Microsoft.Extensions.Logging` with levels configurable through the `Logging:LogLevel` section. The supplied configuration writes to the local file and to the debugger output. Errors that occur before service composition creates the logger are shown only in the startup error dialog.

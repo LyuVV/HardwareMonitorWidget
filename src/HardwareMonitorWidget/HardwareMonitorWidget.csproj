@@ -8,7 +8,7 @@
     <RootNamespace>HardwareMonitorWidget</RootNamespace>
     <AssemblyName>HardwareMonitorWidget</AssemblyName>
     <ApplicationIcon>icon.ico</ApplicationIcon>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Authors>LyuVV</Authors>
     <Description>A Windows desktop widget for monitoring CPU, GPU, memory, and disk usage.</Description>
   </PropertyGroup>

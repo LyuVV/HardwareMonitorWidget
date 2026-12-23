@@ -362,6 +362,13 @@
                                      Text="{Binding DiskFreeCriticalPercent, UpdateSourceTrigger=LostFocus}" />
                             <TextBlock Grid.Row="6" Grid.Column="3" Text="%" Style="{StaticResource SettingsUnitStyle}" />
                         </Grid>
+                        <TextBlock Text="{Binding ThresholdError}"
+                                   Visibility="{Binding HasThresholdError, Converter={StaticResource BooleanToVisibility}}"
+                                   Foreground="{DynamicResource AlertCriticalBrush}"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Margin="0,6,0,0"
+                                   AutomationProperties.LiveSetting="Assertive" />
                     </StackPanel>
                 </Border>
             </Popup>

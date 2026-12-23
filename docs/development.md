@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Windows with the .NET SDK required by `global.json` (baseline 10.0.100, roll-forward to the newest installed major).
+- Windows with the .NET SDK required by `global.json`: baseline 10.0.100 with `rollForward: latestFeature`, which selects the newest installed .NET 10.0 feature band (for example 10.0.405) and does not roll forward to a newer major SDK.
 - The WPF and Windows desktop targeting packs, installed with the .NET SDK.
 
 ## Restore, build, and run
@@ -19,7 +19,7 @@ dotnet run --project src\HardwareMonitorWidget\HardwareMonitorWidget.csproj
 dotnet test tests\HardwareMonitorWidget.Tests\HardwareMonitorWidget.Tests.csproj -c Release --no-build --no-restore --collect:"XPlat Code Coverage" --results-directory artifacts\coverage
 ```
 
-Tests use xUnit and coverlet. The core domain classes (`ThresholdEvaluator`, `HardwareMetricsCalculator`, and `SettingsNormalizer`) are required to stay at 100% line coverage. The total project line coverage measured after the taskbar UI changes was about 92.1%, including services and view models. UI shell, interop, composition, and helper-process code is marked `ExcludeFromCodeCoverage` because it needs a desktop, hardware sensors, or a child process.
+Tests use xUnit and coverlet. The core domain classes (`ThresholdEvaluator`, `HardwareMetricsCalculator`, `SettingsNormalizer`, `TaskbarDockLayout`, and `WindowDockPlacement`) are required to stay at 100% line coverage. With 182 tests, the measured project coverage is about 94.0% line and 92.4% branch across 1349 instrumented lines (about 94.8% line after excluding the 11 generated XAML helper lines). Only code that requires a desktop session, hardware sensors, OS interop, process startup, or DI composition remains marked `ExcludeFromCodeCoverage`: `App`, `MainWindow`, `Win32TaskbarNativeApi`, `LibreHardwareMonitorService`, `ProcessUpdateHelperStarter`, `ApplicationServices`, and `UpdaterHelper`. Testable logic from the update helper and launcher is extracted into `TaskbarDockLayout`, `TaskbarDockingService`, `UpdateHelperDirectory`, `UpdateResultStore`, `UpdateHelperRunner`, and `UpdateHelperLauncher`, which are covered without launching child processes or using real taskbar windows.
 
 ## Formatting
 
@@ -32,7 +32,7 @@ Formatting follows `.editorconfig`: UTF-8, LF, final newline, four-space C# inde
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` restores, builds in Release, runs the tests with coverage, uploads the coverage directory, and verifies formatting. `.github/workflows/release.yml` publishes the self-contained single-file `win-x64` package and creates a GitHub release. See [Automatic updates](updates.md) for the tag and asset naming contract.
+`.github/workflows/ci.yml` sets up the latest .NET 10.0 SDK (`10.0.x`, matching the `global.json` baseline and `latestFeature` roll-forward), restores, builds in Release, verifies formatting, runs the tests with coverage, enforces minimum 90% line and 85% branch coverage, and uploads the coverage directory. `.github/workflows/release.yml` runs the same restore, build, formatting, and test checks before publishing the self-contained single-file `win-x64` package and creating a GitHub release. Push a `HardwareMonitorWidget-v<version>` tag to publish a release; the version is checked against an optional SemVer pattern and written into the published `appsettings.json`. See [Automatic updates](updates.md) for the tag and asset naming contract.
 
 ## Dependencies
 
@@ -40,7 +40,7 @@ Formatting follows `.editorconfig`: UTF-8, LF, final newline, four-space C# inde
 |---|---|
 | `AppUp` | Update checks, downloads, and installation. |
 | `LibreHardwareMonitorLib` | CPU, GPU, and memory sensors. |
-| `MaterialDesignThemes` | Material Design controls, PackIcon set, and theme. |
+| `MaterialDesignThemes` | Material Design controls, PackIcon set, and dark theme (currently 4.5.0 with MaterialDesign2 defaults). |
 | `Microsoft.Extensions.Configuration.*`, `Microsoft.Extensions.DependencyInjection`, `Microsoft.Extensions.Logging.*`, `Microsoft.Extensions.Options.*` | Configuration, dependency injection, options, and logging. |
 | `System.CommandLine` | Update helper command line parsing. |
 | `xunit`, `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk`, `coverlet.collector` | Test execution and coverage. |

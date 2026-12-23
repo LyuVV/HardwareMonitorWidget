@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using AppUp;
 using HardwareMonitorWidget.Composition;
@@ -18,57 +19,67 @@ public static class UpdaterHelper
         string configPath,
         CancellationToken cancellationToken)
     {
-        if (!File.Exists(configPath) || !File.Exists(updateFile))
+        if (!File.Exists(configPath))
         {
+            TryRestartApplication(mainExecutable, applicationDirectory);
             return 1;
         }
-
-        using ServiceProvider provider = ApplicationServices.Build(
-            configPath,
-            options =>
-            {
-                options.ApplicationDirectory = Path.GetFullPath(applicationDirectory);
-                options.MainExecutablePath = Path.GetFullPath(mainExecutable);
-                options.AutoRestart = true;
-            });
-        ILogger logger = provider.GetRequiredService<ILoggerFactory>().CreateLogger("HardwareMonitorWidget.Updater");
 
         try
         {
+            using ServiceProvider provider = ApplicationServices.Build(
+                configPath,
+                options =>
+                {
+                    options.ApplicationDirectory = Path.GetFullPath(applicationDirectory);
+                    options.MainExecutablePath = Path.GetFullPath(mainExecutable);
+                    options.AutoRestart = true;
+                });
+            ILoggerFactory loggerFactory = provider.GetRequiredService<ILoggerFactory>();
+            ILogger logger = loggerFactory.CreateLogger("HardwareMonitorWidget.Updater");
             IUpdater updater = provider.GetRequiredService<IUpdater>();
-            long archiveSize = new FileInfo(updateFile).Length;
-            var release = new ReleaseInfo(releaseTag, null, null, null, false, null, Array.Empty<ReleaseAsset>());
-            var asset = new ReleaseAsset(assetName, archiveSize, null, null);
-            var update = new DownloadedUpdate(release, asset, Path.GetFullPath(updateFile));
+            UpdateResultStore resultStore = provider.GetRequiredService<UpdateResultStore>();
+            string fullMainExecutable = Path.GetFullPath(mainExecutable);
+            string fullApplicationDirectory = Path.GetFullPath(applicationDirectory);
 
-            logger.LogInformation(
-                "Applying update {ReleaseTag} from {UpdateFile} to {ApplicationDirectory}.",
-                releaseTag,
+            return await UpdateHelperRunner.RunAsync(
+                updater,
+                resultStore,
                 updateFile,
-                applicationDirectory);
-            InstallResult result = await updater.InstallAsync(
-                update,
-                restart: true,
-                cancellationToken: cancellationToken);
-
-            if (result.Succeeded)
-            {
-                logger.LogInformation("Update {ReleaseTag} installed.", releaseTag);
-                return 0;
-            }
-
-            logger.LogError("Update installation failed: {Message}", result.Message);
-            return 1;
+                releaseTag,
+                assetName,
+                fullApplicationDirectory,
+                fullMainExecutable,
+                () => StartMainApplication(fullMainExecutable, fullApplicationDirectory),
+                logger,
+                cancellationToken,
+                AppContext.BaseDirectory);
         }
-        catch (OperationCanceledException)
+        catch
         {
-            logger.LogWarning("Update installation was cancelled.");
-            return 1;
+            TryRestartApplication(mainExecutable, applicationDirectory);
+            throw;
         }
-        catch (Exception exception)
+    }
+
+    private static void TryRestartApplication(string executable, string workingDirectory)
+    {
+        try
         {
-            logger.LogError(exception, "Update installation failed.");
-            return 1;
+            StartMainApplication(executable, workingDirectory);
         }
+        catch (Exception)
+        {
+            // Best-effort recovery when the helper cannot initialize its services.
+        }
+    }
+
+    private static void StartMainApplication(string executable, string workingDirectory)
+    {
+        _ = Process.Start(new ProcessStartInfo(executable)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = workingDirectory,
+        }) ?? throw new InvalidOperationException("The main application process could not be restarted.");
     }
 }

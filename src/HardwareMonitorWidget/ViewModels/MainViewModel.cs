@@ -20,6 +20,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly IUpdateCoordinator _updateCoordinator;
     private readonly UpdateBehaviorOptions _updateOptions;
     private readonly ILogger<MainViewModel> _logger;
+    private readonly UpdateResultStore _updateResultStore;
     private readonly AppSettings _appSettings;
     private readonly DispatcherTimer _updateTimer;
     private readonly AsyncRelayCommand _installUpdateCommand;
@@ -36,6 +37,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _availableVersion = string.Empty;
     private AlertSeverity _alertSeverity = AlertSeverity.None;
     private string _alertMessage = string.Empty;
+    private string _thresholdError = string.Empty;
+    private bool _hasUnacknowledgedUpdateFailure;
 
     private bool _hasMetrics;
     private double _cpuLoadPercent;
@@ -53,15 +56,32 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         SettingsService settingsService,
         IHardwareMonitorService monitorService,
         IUpdateCoordinator updateCoordinator,
+        UpdateResultStore updateResultStore,
         IOptions<UpdateBehaviorOptions> updateOptions,
         ILogger<MainViewModel> logger)
     {
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
         _monitorService = monitorService ?? throw new ArgumentNullException(nameof(monitorService));
         _updateCoordinator = updateCoordinator ?? throw new ArgumentNullException(nameof(updateCoordinator));
+        _updateResultStore = updateResultStore ?? throw new ArgumentNullException(nameof(updateResultStore));
         _updateOptions = updateOptions?.Value ?? throw new ArgumentNullException(nameof(updateOptions));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _appSettings = _settingsService.LoadSettings();
+
+        UpdateOutcome? pendingOutcome = _updateResultStore.TakeResult();
+        if (pendingOutcome is { Succeeded: false })
+        {
+            _logger.LogWarning("The previous update failed: {Message}", pendingOutcome.Message);
+            _hasUnacknowledgedUpdateFailure = true;
+            SetAlert(AlertSeverity.Error, FormatAlertMessage("Update failed", pendingOutcome.Message));
+            if (pendingOutcome.HelperDirectory is not null)
+            {
+                UpdateHelperDirectory.TryDelete(
+                    pendingOutcome.HelperDirectory,
+                    Path.GetTempPath(),
+                    _logger);
+            }
+        }
 
         AvailableDrives = new ObservableCollection<string>();
         LoadAvailableDrives();
@@ -219,6 +239,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (_appSettings.CpuLoadWarning == value) return;
+            if (!TryValidateThreshold("CPU load", value, _appSettings.CpuLoadCritical, isWarning: true, ascending: true))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
             _appSettings.CpuLoadWarning = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(CpuLoadLevel));
@@ -232,6 +258,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (_appSettings.CpuLoadCritical == value) return;
+            if (!TryValidateThreshold("CPU load", value, _appSettings.CpuLoadWarning, isWarning: false, ascending: true))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
             _appSettings.CpuLoadCritical = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(CpuLoadLevel));
@@ -245,6 +277,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (_appSettings.CpuTempWarning == value) return;
+            if (!TryValidateThreshold("CPU temperature", value, _appSettings.CpuTempCritical, isWarning: true, ascending: true))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
             _appSettings.CpuTempWarning = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(CpuTemperatureLevel));
@@ -258,6 +296,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (_appSettings.CpuTempCritical == value) return;
+            if (!TryValidateThreshold("CPU temperature", value, _appSettings.CpuTempWarning, isWarning: false, ascending: true))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
             _appSettings.CpuTempCritical = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(CpuTemperatureLevel));
@@ -271,6 +315,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (_appSettings.GpuLoadWarning == value) return;
+            if (!TryValidateThreshold("GPU load", value, _appSettings.GpuLoadCritical, isWarning: true, ascending: true))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
             _appSettings.GpuLoadWarning = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(GpuLoadLevel));
@@ -284,6 +334,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (_appSettings.GpuLoadCritical == value) return;
+            if (!TryValidateThreshold("GPU load", value, _appSettings.GpuLoadWarning, isWarning: false, ascending: true))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
             _appSettings.GpuLoadCritical = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(GpuLoadLevel));
@@ -297,6 +353,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (_appSettings.GpuTempWarning == value) return;
+            if (!TryValidateThreshold("GPU temperature", value, _appSettings.GpuTempCritical, isWarning: true, ascending: true))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
             _appSettings.GpuTempWarning = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(GpuTemperatureLevel));
@@ -310,6 +372,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (_appSettings.GpuTempCritical == value) return;
+            if (!TryValidateThreshold("GPU temperature", value, _appSettings.GpuTempWarning, isWarning: false, ascending: true))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
             _appSettings.GpuTempCritical = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(GpuTemperatureLevel));
@@ -323,6 +391,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (_appSettings.RamLoadWarning == value) return;
+            if (!TryValidateThreshold("RAM load", value, _appSettings.RamLoadCritical, isWarning: true, ascending: true))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
             _appSettings.RamLoadWarning = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(RamLoadLevel));
@@ -336,6 +410,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (_appSettings.RamLoadCritical == value) return;
+            if (!TryValidateThreshold("RAM load", value, _appSettings.RamLoadWarning, isWarning: false, ascending: true))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
             _appSettings.RamLoadCritical = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(RamLoadLevel));
@@ -349,6 +429,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (_appSettings.DiskFreeWarningPercent.Equals(value)) return;
+            if (!TryValidateThreshold("Disk free space", value, _appSettings.DiskFreeCriticalPercent, isWarning: true, ascending: false))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
             _appSettings.DiskFreeWarningPercent = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(DiskLevel));
@@ -362,12 +448,22 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (_appSettings.DiskFreeCriticalPercent.Equals(value)) return;
+            if (!TryValidateThreshold("Disk free space", value, _appSettings.DiskFreeWarningPercent, isWarning: false, ascending: false))
+            {
+                OnPropertyChanged();
+                return;
+            }
+
             _appSettings.DiskFreeCriticalPercent = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(DiskLevel));
             SaveSettings();
         }
     }
+
+    public string ThresholdError => _thresholdError;
+
+    public bool HasThresholdError => _thresholdError.Length > 0;
 
     public bool IsCpuVisible
     {
@@ -563,6 +659,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _checkForUpdatesCommand.RaiseCanExecuteChanged();
         if (userInitiated)
         {
+            _hasUnacknowledgedUpdateFailure = false;
             SetAlert(AlertSeverity.None, string.Empty);
         }
 
@@ -573,6 +670,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (!result.Succeeded)
             {
                 _logger.LogWarning("Update check failed: {Message}", result.Message);
+                _hasUnacknowledgedUpdateFailure = false;
                 SetAlert(AlertSeverity.Error, FormatAlertMessage("Update check failed", result.Message));
                 return;
             }
@@ -581,6 +679,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             {
                 _availableVersion = result.LatestRelease?.TagName ?? string.Empty;
                 SetUpdateAvailable(true);
+                _hasUnacknowledgedUpdateFailure = false;
                 SetAlert(
                     AlertSeverity.Warning,
                     string.IsNullOrEmpty(_availableVersion)
@@ -591,7 +690,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
             _availableVersion = string.Empty;
             SetUpdateAvailable(false);
-            SetAlert(AlertSeverity.None, string.Empty);
+            if (!_hasUnacknowledgedUpdateFailure)
+            {
+                SetAlert(AlertSeverity.None, string.Empty);
+            }
         }
         catch (OperationCanceledException)
         {
@@ -599,6 +701,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         catch (Exception exception)
         {
             _logger.LogWarning(exception, "Update check failed.");
+            _hasUnacknowledgedUpdateFailure = false;
             SetAlert(AlertSeverity.Error, FormatAlertMessage("Update check failed", exception.Message));
         }
         finally
@@ -837,6 +940,58 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void SaveSettings()
     {
         _settingsService.SaveSettings(_appSettings);
+    }
+
+    private bool TryValidateThreshold(
+        string label,
+        double value,
+        double partnerValue,
+        bool isWarning,
+        bool ascending)
+    {
+        if (!double.IsFinite(value) || value < 0 || value > 100)
+        {
+            SetThresholdError($"{label} threshold must be between 0 and 100.");
+            return false;
+        }
+
+        bool valid = ascending
+            ? isWarning ? value < partnerValue : value > partnerValue
+            : isWarning ? value > partnerValue : value < partnerValue;
+        if (!valid)
+        {
+            SetThresholdError(ascending
+                ? $"{label} warning must be less than critical."
+                : $"{label} warning must be greater than critical.");
+            return false;
+        }
+
+        ClearThresholdError();
+        return true;
+    }
+
+    private void SetThresholdError(string message)
+    {
+        if (_thresholdError == message)
+        {
+            return;
+        }
+
+        _thresholdError = message;
+        OnPropertyChanged(nameof(ThresholdError));
+        OnPropertyChanged(nameof(HasThresholdError));
+    }
+
+    private void ClearThresholdError()
+    {
+        if (_thresholdError.Length == 0)
+        {
+            return;
+        }
+
+        _thresholdError = string.Empty;
+        OnPropertyChanged(nameof(ThresholdError));
+        OnPropertyChanged(nameof(HasThresholdError));
     }
 
     private void LoadAvailableDrives()
