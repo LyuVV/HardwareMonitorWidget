@@ -1,6 +1,6 @@
 # HardwareMonitorWidget
 
-[![License](https://img.shields.io/github/license/LyuVV/HardwareMonitorWidget.svg)](https://github.com/LyuVV/HardwareMonitorWidget/blob/master/LICENSE)
+[![License](https://img.shields.io/github/license/LyuVV/HardwareMonitorWidget.svg?style=flat)](https://github.com/LyuVV/HardwareMonitorWidget/blob/master/LICENSE)
 [![CI](https://github.com/LyuVV/HardwareMonitorWidget/actions/workflows/ci.yml/badge.svg)](https://github.com/LyuVV/HardwareMonitorWidget/actions/workflows/ci.yml)
 
 ![HardwareMonitorWidget icon](icon.png)
