@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-23
+
+### Fixed
+
+- CPU temperature is available again when the widget runs elevated. `LibreHardwareMonitorLib` is pinned to 0.9.4, the last version with an embedded kernel driver; 0.9.5 and newer require a separate PawnIO driver installation for CPU temperature.
+
 ## [1.2.0] - 2026-12-23
 
 ### Added

@@ -92,7 +92,7 @@ docs/                               Configuration, update, architecture, and dev
 
 ## Notes & limitations
 
-- Sensor availability depends on LibreHardwareMonitor and hardware drivers. A reading that is unavailable is shown as `—`; some CPU temperatures require elevated access.
+- Sensor availability depends on LibreHardwareMonitor and hardware drivers. CPU temperature requires running the widget as administrator (`Run as administrator`); the embedded sensor driver is bundled, so no separate PawnIO installation is needed. A reading that is unavailable is shown as `—`.
 - The built-in installer does not request elevation. The application folder must be writable by the current user.
 - Updates only install from release assets named `HardwareMonitorWidget-<version>-win-x64.zip`.
 - Private release repositories require the `APPUP_GITHUB_TOKEN` environment variable with read access to the repository.

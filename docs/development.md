@@ -39,7 +39,7 @@ Formatting follows `.editorconfig`: UTF-8, LF, final newline, four-space C# inde
 | Package | Used for |
 |---|---|
 | `AppUp` | Update checks, downloads, and installation. |
-| `LibreHardwareMonitorLib` | CPU, GPU, and memory sensors. |
+| `LibreHardwareMonitorLib` | CPU, GPU, and memory sensors (0.9.4, the last version with an embedded kernel driver; 0.9.5+ requires a separate PawnIO installation for CPU temperature). |
 | `MaterialDesignThemes` | Material Design controls, PackIcon set, and dark theme (currently 4.5.0 with MaterialDesign2 defaults). |
 | `Microsoft.Extensions.Configuration.*`, `Microsoft.Extensions.DependencyInjection`, `Microsoft.Extensions.Logging.*`, `Microsoft.Extensions.Options.*` | Configuration, dependency injection, options, and logging. |
 | `System.CommandLine` | Update helper command line parsing. |

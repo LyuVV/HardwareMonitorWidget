@@ -8,14 +8,15 @@
     <RootNamespace>HardwareMonitorWidget</RootNamespace>
     <AssemblyName>HardwareMonitorWidget</AssemblyName>
     <ApplicationIcon>icon.ico</ApplicationIcon>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <Authors>LyuVV</Authors>
     <Description>A Windows desktop widget for monitoring CPU, GPU, memory, and disk usage.</Description>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="AppUp" Version="2.0.2" />
-    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <!-- 0.9.4 is the last version with an embedded kernel driver; 0.9.5+ requires a separate PawnIO installation for CPU temperature. -->
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.4" />
     <PackageReference Include="MaterialDesignThemes" Version="4.5.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.14" />
     <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.11" />
