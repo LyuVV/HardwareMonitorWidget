@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Dependency overview in `README.md` describing the .NET desktop stack, runtime packages, and test packages.
+
 ## [1.2.2] - 2026-12-23
 
 ### Changed

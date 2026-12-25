@@ -83,6 +83,20 @@ dotnet publish src\HardwareMonitorWidget\HardwareMonitorWidget.csproj -c Release
 
 For a portable build that does not require the .NET 10 Desktop Runtime, publish with `--self-contained true -p:EnableCompressionInSingleFile=true`; the result is a single compressed executable of roughly 77 MB.
 
+## Dependencies
+
+| Dependency | Version | Purpose |
+|---|---|---|
+| .NET 10 (`net10.0-windows`, WPF, Windows Forms) | 10.0 | Desktop UI, taskbar integration, tray icon, and built-in JSON/HTTP APIs. |
+| `AppUp` | 2.0.2 | GitHub release update checks, download, installation, and restart. |
+| `LibreHardwareMonitorLib` | 0.9.4 | CPU, GPU, and memory sensors. Pinned to 0.9.4, the last version with an embedded kernel driver, because 0.9.5+ requires a separate PawnIO installation for CPU temperature. |
+| `MaterialDesignThemes` | 4.5.0 | Material Design controls, styles, `PackIcon` icons, and the dark theme. |
+| `Microsoft.Extensions.*` | 10.0.x | Configuration, dependency injection, HTTP client, options, and logging. |
+| `System.CommandLine` | 2.0.16 | Command-line parsing for the update helper. |
+| `xunit`, `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk`, `coverlet.collector` | 2.9.3, 3.1.5, 18.12.0, 6.0.4 | Unit tests, test runner integration, and coverage collection. |
+
+Packages are restored from NuGet during `dotnet restore`. See [Development](docs/development.md#dependencies) for additional package notes.
+
 ## Repository layout
 
 ```text
