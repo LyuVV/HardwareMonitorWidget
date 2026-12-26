@@ -100,12 +100,6 @@ public partial class MainWindow : Window
         {
             Dispatcher.BeginInvoke(new Action(ApplyDockMode));
         }
-        else if (e.PropertyName == nameof(MainViewModel.TaskbarPlacement) &&
-                 IsLoaded &&
-                 _viewModel.DockToTaskbar)
-        {
-            RefreshTaskbarDock();
-        }
         else if (e.PropertyName == nameof(MainViewModel.HasAlert) && !_viewModel.HasAlert)
         {
             AlertPopup.IsOpen = false;
@@ -188,7 +182,7 @@ public partial class MainWindow : Window
 
     private void DockToTaskbar()
     {
-        if (!_taskbarDocking.TryDock(ActualWidth, ActualHeight, _windowOptions.DockMargin, _viewModel.TaskbarPlacement))
+        if (!_taskbarDocking.TryDock(ActualWidth, ActualHeight, _windowOptions.DockMargin))
         {
             _logger.LogWarning("The widget could not be docked inside the taskbar; keeping it in the work area.");
             RestoreFreePlacement();
@@ -201,8 +195,7 @@ public partial class MainWindow : Window
             IsVisible,
             ActualWidth,
             ActualHeight,
-            _windowOptions.DockMargin,
-            _viewModel.TaskbarPlacement);
+            _windowOptions.DockMargin);
     }
 
     private void ApplyDockMode()

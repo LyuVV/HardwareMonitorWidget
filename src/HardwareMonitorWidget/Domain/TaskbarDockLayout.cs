@@ -22,7 +22,7 @@ public static class TaskbarDockLayout
         double windowHeightDip,
         double marginDip,
         uint dpi,
-        TaskbarPlacement placement)
+        TaskbarIconAlignment iconAlignment)
     {
         if (!double.IsFinite(windowWidthDip) || windowWidthDip <= 0)
         {
@@ -47,24 +47,18 @@ public static class TaskbarDockLayout
         if (taskbar.Width >= taskbar.Height)
         {
             int rightAnchor = tray is { } trayRect ? trayRect.Left : taskbar.Right;
-            int x = placement switch
-            {
-                TaskbarPlacement.Left => taskbar.Left + margin,
-                TaskbarPlacement.Center => taskbar.Left + ((taskbar.Width - width) / 2),
-                _ => rightAnchor - width - margin,
-            };
+            int x = iconAlignment == TaskbarIconAlignment.Center
+                ? taskbar.Left + margin
+                : rightAnchor - width - margin;
             x = Math.Clamp(x, taskbar.Left, Math.Max(taskbar.Left, taskbar.Right - width));
             int y = taskbar.Top + Math.Max(0, (taskbar.Height - height) / 2);
             return new DockBounds(x, y, width, height);
         }
 
         int bottomAnchor = tray is { } verticalTray ? verticalTray.Top : taskbar.Bottom;
-        int verticalY = placement switch
-        {
-            TaskbarPlacement.Left => taskbar.Top + margin,
-            TaskbarPlacement.Center => taskbar.Top + ((taskbar.Height - height) / 2),
-            _ => bottomAnchor - height - margin,
-        };
+        int verticalY = iconAlignment == TaskbarIconAlignment.Center
+            ? taskbar.Top + margin
+            : bottomAnchor - height - margin;
         verticalY = Math.Clamp(verticalY, taskbar.Top, Math.Max(taskbar.Top, taskbar.Bottom - height));
         int verticalX = taskbar.Left + Math.Max(0, (taskbar.Width - width) / 2);
         return new DockBounds(verticalX, verticalY, width, height);

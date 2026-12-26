@@ -1,4 +1,5 @@
 using HardwareMonitorWidget.Domain;
+using HardwareMonitorWidget.Models;
 
 namespace HardwareMonitorWidget.Services;
 
@@ -7,6 +8,8 @@ public interface ITaskbarNativeApi
     IntPtr FindTaskbarWindow();
 
     IntPtr FindTrayWindow(IntPtr taskbarWindow);
+
+    TaskbarIconAlignment GetTaskbarIconAlignment();
 
     bool TryGetWindowRect(IntPtr windowHandle, out PixelRect rect);
 

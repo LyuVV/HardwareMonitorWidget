@@ -43,7 +43,6 @@ public sealed class SettingsServiceTests : IDisposable
             DockToTaskbar = false,
             ShowGpu = false,
             ShowDisk = false,
-            TaskbarPlacement = TaskbarPlacement.Center,
             UpdateInterval = 750,
             MonitorDrive = "E:\\",
             CpuLoadWarning = 30,
@@ -84,8 +83,6 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.False(loaded.ShowDisk);
         Assert.True(loaded.ShowCpu);
         Assert.True(loaded.ShowRam);
-        Assert.Equal(TaskbarPlacement.Center, loaded.TaskbarPlacement);
-        Assert.Contains("\"TaskbarPlacement\": \"Center\"", File.ReadAllText(path));
         Assert.False(File.Exists(path + ".tmp"));
     }
 
@@ -110,6 +107,25 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal("C:\\", loaded.MonitorDrive);
         Assert.Equal(50, loaded.CpuLoadWarning);
         Assert.Equal(80, loaded.CpuLoadCritical);
+    }
+
+    [Fact]
+    public void LoadSettings_WithLegacyTaskbarPlacement_IgnoresUnknownProperty()
+    {
+        string path = Path.Combine(_directory, "legacy.json");
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(path, """
+            {
+              "TaskbarPlacement": "Center",
+              "DockToTaskbar": false
+            }
+            """);
+        SettingsService service = CreateService(path, new MonitoringOptions());
+
+        AppSettings loaded = service.LoadSettings();
+
+        Assert.False(loaded.DockToTaskbar);
+        Assert.Equal(1000, loaded.UpdateInterval);
     }
 
     [Fact]

@@ -26,7 +26,7 @@ public sealed class TaskbarDockingServiceTests
         var service = CreateService(native);
 
         Assert.False(service.Initialize(IntPtr.Zero));
-        Assert.False(service.TryDock(200, 40, 6, TaskbarPlacement.Left));
+        Assert.False(service.TryDock(200, 40, 6));
         Assert.True(service.Initialize(new IntPtr(42)));
         Assert.True(service.Initialize(new IntPtr(42)));
         Assert.Equal(1, native.GetExStyleCalls);
@@ -37,7 +37,7 @@ public sealed class TaskbarDockingServiceTests
     {
         var service = CreateService(new FakeTaskbarNativeApi());
 
-        Assert.False(service.TryDock(200, 40, 6, TaskbarPlacement.Left));
+        Assert.False(service.TryDock(200, 40, 6));
         Assert.False(service.IsDocked);
     }
 
@@ -48,40 +48,59 @@ public sealed class TaskbarDockingServiceTests
         var service = CreateService(native);
         service.Initialize(new IntPtr(42));
 
-        Assert.False(service.TryDock(200, 40, 6, TaskbarPlacement.Left));
+        Assert.False(service.TryDock(200, 40, 6));
         Assert.False(service.IsDocked);
 
         native.TaskbarWindow = new IntPtr(100);
         native.RectLookupSucceeds = false;
 
-        Assert.False(service.TryDock(200, 40, 6, TaskbarPlacement.Left));
+        Assert.False(service.TryDock(200, 40, 6));
         Assert.False(service.IsDocked);
         Assert.Empty(native.AssignedExStyles);
     }
 
     [Fact]
-    public void TryDock_DocksWindowAsTopLevelTopmostToolWindowWithoutOwner()
+    public void TryDock_WithCenteredIcons_DocksWindowOnTaskbarLeftAsTopmostToolWindow()
     {
-        var native = new FakeTaskbarNativeApi();
+        var native = new FakeTaskbarNativeApi { IconAlignment = TaskbarIconAlignment.Center };
         var service = CreateService(native);
         service.Initialize(new IntPtr(42));
 
-        bool docked = service.TryDock(200, 40, 6, TaskbarPlacement.Left);
+        bool docked = service.TryDock(200, 40, 6);
 
         Assert.True(docked);
         Assert.True(service.IsDocked);
         Assert.Equal(0x00000088L, native.AssignedExStyles[0]);
         Assert.Equal(new[] { new DockBounds(6, 1040, 200, 40) }, native.AssignedBounds);
+        Assert.Equal(1, native.GetIconAlignmentCalls);
+    }
+
+    [Fact]
+    public void TryDock_WithLeftIcons_DocksWindowBeforeTray()
+    {
+        var native = new FakeTaskbarNativeApi { IconAlignment = TaskbarIconAlignment.Left };
+        var service = CreateService(native);
+        service.Initialize(new IntPtr(42));
+
+        bool docked = service.TryDock(200, 40, 6);
+
+        Assert.True(docked);
+        Assert.Equal(new[] { new DockBounds(1494, 1040, 200, 40) }, native.AssignedBounds);
+        Assert.Equal(1, native.GetIconAlignmentCalls);
     }
 
     [Fact]
     public void TryDock_WhenTrayRectFails_FallsBackToTaskbarEdge()
     {
-        var native = new FakeTaskbarNativeApi { FailingRectWindow = new IntPtr(200) };
+        var native = new FakeTaskbarNativeApi
+        {
+            IconAlignment = TaskbarIconAlignment.Left,
+            FailingRectWindow = new IntPtr(200),
+        };
         var service = CreateService(native);
         service.Initialize(new IntPtr(42));
 
-        bool docked = service.TryDock(200, 40, 6, TaskbarPlacement.Right);
+        bool docked = service.TryDock(200, 40, 6);
 
         Assert.True(docked);
         Assert.Equal(new[] { new DockBounds(1714, 1040, 200, 40) }, native.AssignedBounds);
@@ -94,7 +113,7 @@ public sealed class TaskbarDockingServiceTests
         var service = CreateService(native);
         service.Initialize(new IntPtr(42));
 
-        bool docked = service.TryDock(200, 40, 6, TaskbarPlacement.Left);
+        bool docked = service.TryDock(200, 40, 6);
 
         Assert.False(docked);
         Assert.False(service.IsDocked);
@@ -111,7 +130,7 @@ public sealed class TaskbarDockingServiceTests
         service.Undock();
         Assert.Empty(native.AssignedExStyles);
 
-        Assert.True(service.TryDock(200, 40, 6, TaskbarPlacement.Left));
+        Assert.True(service.TryDock(200, 40, 6));
         service.Undock();
 
         Assert.False(service.IsDocked);
@@ -133,8 +152,7 @@ public sealed class TaskbarDockingServiceTests
             isVisible: false,
             windowWidthDip: 200,
             windowHeightDip: 40,
-            marginDip: 6,
-            TaskbarPlacement.Left);
+            marginDip: 6);
 
         Assert.False(service.IsDocked);
         Assert.Empty(native.AssignedBounds);
@@ -143,15 +161,15 @@ public sealed class TaskbarDockingServiceTests
     [Fact]
     public void Refresh_WhenTaskbarDisappearsAndReappears_RecoversUsingNewHandle()
     {
-        var native = new FakeTaskbarNativeApi();
+        var native = new FakeTaskbarNativeApi { IconAlignment = TaskbarIconAlignment.Center };
         var logger = new RecordingLogger<TaskbarDockingService>();
         var service = new TaskbarDockingService(native, logger);
         service.Initialize(new IntPtr(42));
-        Assert.True(service.TryDock(200, 40, 6, TaskbarPlacement.Left));
+        Assert.True(service.TryDock(200, 40, 6));
 
         native.TaskbarWindow = IntPtr.Zero;
-        service.Refresh(true, 200, 40, 6, TaskbarPlacement.Left);
-        service.Refresh(true, 200, 40, 6, TaskbarPlacement.Left);
+        service.Refresh(true, 200, 40, 6);
+        service.Refresh(true, 200, 40, 6);
 
         Assert.True(service.IsDocked);
         Assert.Single(native.AssignedBounds);
@@ -162,11 +180,30 @@ public sealed class TaskbarDockingServiceTests
         native.TrayWindow = new IntPtr(400);
         native.TaskbarRect = new PixelRect(0, 1000, 1920, 40);
         native.TrayRect = new PixelRect(1700, 1000, 220, 40);
-        service.Refresh(true, 200, 40, 6, TaskbarPlacement.Right);
+        native.IconAlignment = TaskbarIconAlignment.Left;
+        service.Refresh(true, 200, 40, 6);
 
         Assert.True(service.IsDocked);
         Assert.Equal(2, native.AssignedBounds.Count);
         Assert.Equal(new DockBounds(1494, 1000, 200, 40), native.AssignedBounds[1]);
+        Assert.Equal(2, native.GetIconAlignmentCalls);
+    }
+
+    [Fact]
+    public void Refresh_WhenIconAlignmentChanges_RepositionsWindow()
+    {
+        var native = new FakeTaskbarNativeApi { IconAlignment = TaskbarIconAlignment.Left };
+        var service = CreateService(native);
+        service.Initialize(new IntPtr(42));
+        Assert.True(service.TryDock(200, 40, 6));
+        Assert.Equal(new DockBounds(1494, 1040, 200, 40), native.AssignedBounds[0]);
+
+        native.IconAlignment = TaskbarIconAlignment.Center;
+        service.Refresh(true, 200, 40, 6);
+
+        Assert.Equal(2, native.AssignedBounds.Count);
+        Assert.Equal(new DockBounds(6, 1040, 200, 40), native.AssignedBounds[1]);
+        Assert.Equal(2, native.GetIconAlignmentCalls);
     }
 
     [Fact]
@@ -177,7 +214,7 @@ public sealed class TaskbarDockingServiceTests
         var service = new TaskbarDockingService(native, logger);
         service.Initialize(new IntPtr(42));
 
-        service.Refresh(true, 200, 40, 6, TaskbarPlacement.Left);
+        service.Refresh(true, 200, 40, 6);
 
         Assert.False(service.IsDocked);
         Assert.Empty(logger.Entries);

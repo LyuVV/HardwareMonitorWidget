@@ -132,6 +132,10 @@ internal sealed class FakeTaskbarNativeApi : ITaskbarNativeApi
 
     public bool RectLookupSucceeds { get; set; } = true;
 
+    public TaskbarIconAlignment IconAlignment { get; set; } = TaskbarIconAlignment.Center;
+
+    public int GetIconAlignmentCalls { get; private set; }
+
     public IntPtr FailingRectWindow { get; set; }
 
     public PixelRect TaskbarRect { get; set; } = new(0, 1040, 1920, 40);
@@ -154,6 +158,12 @@ internal sealed class FakeTaskbarNativeApi : ITaskbarNativeApi
 
     public IntPtr FindTrayWindow(IntPtr taskbarWindow) =>
         taskbarWindow == TaskbarWindow ? TrayWindow : IntPtr.Zero;
+
+    public TaskbarIconAlignment GetTaskbarIconAlignment()
+    {
+        GetIconAlignmentCalls++;
+        return IconAlignment;
+    }
 
     public bool TryGetWindowRect(IntPtr windowHandle, out PixelRect rect)
     {

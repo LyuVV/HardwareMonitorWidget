@@ -586,27 +586,6 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
-    public void TaskbarPlacement_DefaultsToLeftExposesAllOptionsAndPersists()
-    {
-        Assert.Equal(TaskbarPlacement.Left, _viewModel.TaskbarPlacement);
-        Assert.Equal(
-            new[] { TaskbarPlacement.Left, TaskbarPlacement.Center, TaskbarPlacement.Right },
-            _viewModel.TaskbarPlacementOptions);
-
-        _viewModel.TaskbarPlacement = TaskbarPlacement.Center;
-        Assert.Equal(TaskbarPlacement.Center, _settingsService.LoadSettings().TaskbarPlacement);
-
-        _viewModel.TaskbarPlacement = TaskbarPlacement.Center;
-        _viewModel.TaskbarPlacement = TaskbarPlacement.Right;
-        Assert.Equal(TaskbarPlacement.Right, _viewModel.TaskbarPlacement);
-        Assert.Equal(TaskbarPlacement.Right, _settingsService.LoadSettings().TaskbarPlacement);
-
-        _viewModel.TaskbarPlacement = TaskbarPlacement.Left;
-        Assert.Equal(TaskbarPlacement.Left, _viewModel.TaskbarPlacement);
-        Assert.Equal(TaskbarPlacement.Left, _settingsService.LoadSettings().TaskbarPlacement);
-    }
-
-    [Fact]
     public void Constructor_WithPendingUpdateFailure_ShowsErrorAlertAndCleansHelperDirectory()
     {
         UpdateResultStore store = CreateUpdateResultStore();

@@ -1,8 +1,7 @@
 namespace HardwareMonitorWidget.Models;
 
-public enum TaskbarPlacement
+public enum TaskbarIconAlignment
 {
     Left,
     Center,
-    Right,
 }

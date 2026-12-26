@@ -1,6 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
+using System.Security;
 using HardwareMonitorWidget.Domain;
+using HardwareMonitorWidget.Models;
+using Microsoft.Win32;
 
 namespace HardwareMonitorWidget.Services;
 
@@ -9,6 +12,8 @@ public sealed class Win32TaskbarNativeApi : ITaskbarNativeApi
 {
     private const int GwlExStyle = -20;
     private const uint SwpNoActivate = 0x0010;
+    private const string TaskbarAdvancedRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
+    private const string TaskbarAlignmentValueName = "TaskbarAl";
     private static readonly IntPtr HwndTopmost = new(-1);
 
     public IntPtr FindTaskbarWindow() => FindWindow("Shell_TrayWnd", null);
@@ -17,6 +22,22 @@ public sealed class Win32TaskbarNativeApi : ITaskbarNativeApi
         taskbarWindow == IntPtr.Zero
             ? IntPtr.Zero
             : FindWindowEx(taskbarWindow, IntPtr.Zero, "TrayNotifyWnd", null);
+
+    public TaskbarIconAlignment GetTaskbarIconAlignment()
+    {
+        try
+        {
+            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(TaskbarAdvancedRegistryPath);
+            object? value = key?.GetValue(TaskbarAlignmentValueName);
+            return value is int alignment && alignment == 1
+                ? TaskbarIconAlignment.Center
+                : TaskbarIconAlignment.Left;
+        }
+        catch (Exception exception) when (exception is IOException or SecurityException or UnauthorizedAccessException)
+        {
+            return TaskbarIconAlignment.Left;
+        }
+    }
 
     public bool TryGetWindowRect(IntPtr windowHandle, out PixelRect rect)
     {

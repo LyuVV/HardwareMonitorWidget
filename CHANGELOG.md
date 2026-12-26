@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Dependency overview in `README.md` describing the .NET desktop stack, runtime packages, and test packages.
 
+### Changed
+
+- Taskbar docking now anchors the widget on the side opposite the current Windows taskbar icon alignment: left-aligned icons place it just before the system tray, and centered icons place it at the left taskbar edge. The docking refresh follows alignment changes.
+
+### Removed
+
+- `Window:TaskbarPlacement` and the Taskbar placement dropdown; the docking side is now selected automatically from the Windows taskbar settings.
+
 ## [1.2.2] - 2026-12-23
 
 ### Changed

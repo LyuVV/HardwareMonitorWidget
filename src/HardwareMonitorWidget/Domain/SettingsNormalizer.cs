@@ -50,9 +50,6 @@ public static class SettingsNormalizer
             ShowRam = loaded.ShowRam,
             ShowDisk = loaded.ShowDisk,
             DockToTaskbar = loaded.DockToTaskbar,
-            TaskbarPlacement = Enum.IsDefined(loaded.TaskbarPlacement)
-                ? loaded.TaskbarPlacement
-                : defaults.TaskbarPlacement,
         };
     }
 

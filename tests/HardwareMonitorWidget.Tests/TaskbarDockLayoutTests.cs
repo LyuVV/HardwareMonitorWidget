@@ -11,10 +11,9 @@ public sealed class TaskbarDockLayoutTests
     private static readonly PixelRect VerticalTray = new(0, 900, 48, 180);
 
     [Theory]
-    [InlineData(TaskbarPlacement.Left, 6)]
-    [InlineData(TaskbarPlacement.Center, 860)]
-    [InlineData(TaskbarPlacement.Right, 1494)]
-    public void Calculate_HorizontalTaskbar_AnchorsWindowInsideTaskbar(TaskbarPlacement placement, int expectedX)
+    [InlineData(TaskbarIconAlignment.Left, 1494)]
+    [InlineData(TaskbarIconAlignment.Center, 6)]
+    public void Calculate_HorizontalTaskbar_DocksOppositeIconAlignment(TaskbarIconAlignment iconAlignment, int expectedX)
     {
         DockBounds bounds = TaskbarDockLayout.Calculate(
             HorizontalTaskbar,
@@ -23,7 +22,7 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 40,
             marginDip: 6,
             dpi: 96,
-            placement);
+            iconAlignment);
 
         Assert.Equal(new DockBounds(expectedX, 1040, 200, 40), bounds);
     }
@@ -38,7 +37,7 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 40,
             marginDip: 6,
             dpi: 96,
-            placement: TaskbarPlacement.Right);
+            iconAlignment: TaskbarIconAlignment.Left);
 
         Assert.Equal(new DockBounds(1714, 1040, 200, 40), bounds);
     }
@@ -53,16 +52,15 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 40,
             marginDip: 6,
             dpi: 0,
-            placement: TaskbarPlacement.Right);
+            iconAlignment: TaskbarIconAlignment.Left);
 
         Assert.Equal(new DockBounds(1494, 1040, 200, 40), bounds);
     }
 
     [Theory]
-    [InlineData(TaskbarPlacement.Left, 6)]
-    [InlineData(TaskbarPlacement.Center, 440)]
-    [InlineData(TaskbarPlacement.Right, 694)]
-    public void Calculate_VerticalTaskbar_AnchorsWindowAlongTaskbarHeight(TaskbarPlacement placement, int expectedY)
+    [InlineData(TaskbarIconAlignment.Left, 694)]
+    [InlineData(TaskbarIconAlignment.Center, 6)]
+    public void Calculate_VerticalTaskbar_DocksOppositeIconAlignment(TaskbarIconAlignment iconAlignment, int expectedY)
     {
         DockBounds bounds = TaskbarDockLayout.Calculate(
             VerticalTaskbar,
@@ -71,7 +69,7 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 200,
             marginDip: 6,
             dpi: 96,
-            placement);
+            iconAlignment);
 
         Assert.Equal(new DockBounds(4, expectedY, 40, 200), bounds);
     }
@@ -86,7 +84,7 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 200,
             marginDip: 6,
             dpi: 96,
-            placement: TaskbarPlacement.Right);
+            iconAlignment: TaskbarIconAlignment.Left);
 
         Assert.Equal(new DockBounds(4, 874, 40, 200), bounds);
     }
@@ -103,7 +101,7 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 30,
             marginDip: 6,
             dpi: 96,
-            placement: TaskbarPlacement.Left);
+            iconAlignment: TaskbarIconAlignment.Center);
         DockBounds right = TaskbarDockLayout.Calculate(
             smallTaskbar,
             tray: null,
@@ -111,7 +109,7 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 30,
             marginDip: 6,
             dpi: 96,
-            placement: TaskbarPlacement.Right);
+            iconAlignment: TaskbarIconAlignment.Left);
 
         Assert.Equal(10, left.X);
         Assert.Equal(10, right.X);
@@ -130,7 +128,7 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 200,
             marginDip: 6,
             dpi: 96,
-            placement: TaskbarPlacement.Right);
+            iconAlignment: TaskbarIconAlignment.Left);
 
         Assert.Equal(10, bounds.Y);
         Assert.Equal(200, bounds.Height);
@@ -149,7 +147,7 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 40,
             marginDip: 6,
             dpi: 96,
-            placement: TaskbarPlacement.Right);
+            iconAlignment: TaskbarIconAlignment.Left);
 
         Assert.Equal(new DockBounds(-426, 1040, 200, 40), bounds);
     }
@@ -164,13 +162,13 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 40,
             marginDip: 6,
             dpi: 144,
-            placement: TaskbarPlacement.Left);
+            iconAlignment: TaskbarIconAlignment.Center);
 
         Assert.Equal(new DockBounds(9, 10, 300, 60), bounds);
     }
 
     [Fact]
-    public void Calculate_CenterHighDpi_UsesScaledWindowSize()
+    public void Calculate_LeftIconsHighDpi_UsesScaledWindowSize()
     {
         DockBounds bounds = TaskbarDockLayout.Calculate(
             new PixelRect(0, 0, 2100, 90),
@@ -179,9 +177,9 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 40,
             marginDip: 6,
             dpi: 144,
-            placement: TaskbarPlacement.Center);
+            iconAlignment: TaskbarIconAlignment.Left);
 
-        Assert.Equal(new DockBounds(900, 15, 300, 60), bounds);
+        Assert.Equal(new DockBounds(1791, 15, 300, 60), bounds);
     }
 
     [Fact]
@@ -194,7 +192,7 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 40,
             marginDip: 6,
             dpi: 96,
-            placement: TaskbarPlacement.Left);
+            iconAlignment: TaskbarIconAlignment.Center);
 
         Assert.Equal(new DockBounds(6, 1078, 200, 40), bounds);
     }
@@ -209,7 +207,7 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 40,
             marginDip: -10,
             dpi: 96,
-            placement: TaskbarPlacement.Left);
+            iconAlignment: TaskbarIconAlignment.Center);
 
         Assert.Equal(new DockBounds(0, 1040, 200, 40), bounds);
     }
@@ -224,7 +222,7 @@ public sealed class TaskbarDockLayoutTests
             windowHeightDip: 39.6,
             marginDip: 6.4,
             dpi: 96,
-            placement: TaskbarPlacement.Left);
+            iconAlignment: TaskbarIconAlignment.Center);
 
         Assert.Equal(new DockBounds(6, 4, 200, 40), bounds);
     }
@@ -248,7 +246,7 @@ public sealed class TaskbarDockLayoutTests
                 height,
                 marginDip: 6,
                 dpi: 96,
-                placement: TaskbarPlacement.Left));
+                iconAlignment: TaskbarIconAlignment.Left));
     }
 
     [Theory]
@@ -265,6 +263,6 @@ public sealed class TaskbarDockLayoutTests
                 windowHeightDip: 40,
                 marginDip: margin,
                 dpi: 96,
-                placement: TaskbarPlacement.Left));
+                iconAlignment: TaskbarIconAlignment.Left));
     }
 }

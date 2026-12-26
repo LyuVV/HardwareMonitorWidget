@@ -1,5 +1,4 @@
 using HardwareMonitorWidget.Domain;
-using HardwareMonitorWidget.Models;
 using Microsoft.Extensions.Logging;
 
 namespace HardwareMonitorWidget.Services;
@@ -44,7 +43,7 @@ public sealed class TaskbarDockingService
         return true;
     }
 
-    public bool TryDock(double windowWidthDip, double windowHeightDip, double marginDip, TaskbarPlacement placement)
+    public bool TryDock(double windowWidthDip, double windowHeightDip, double marginDip)
     {
         if (!_initialized)
         {
@@ -74,7 +73,7 @@ public sealed class TaskbarDockingService
             windowHeightDip,
             marginDip,
             dpi,
-            placement);
+            _native.GetTaskbarIconAlignment());
 
         // Keep the widget a top-level topmost tool window instead of making it an owned window
         // of Shell_TrayWnd. An owned window is destroyed together with its owner when Explorer
@@ -95,15 +94,14 @@ public sealed class TaskbarDockingService
         bool isVisible,
         double windowWidthDip,
         double windowHeightDip,
-        double marginDip,
-        TaskbarPlacement placement)
+        double marginDip)
     {
         if (!isVisible)
         {
             return;
         }
 
-        if (!TryDock(windowWidthDip, windowHeightDip, marginDip, placement) && _isDocked && !_taskbarUnavailableLogged)
+        if (!TryDock(windowWidthDip, windowHeightDip, marginDip) && _isDocked && !_taskbarUnavailableLogged)
         {
             _logger.LogDebug("The taskbar window is not available for positioning right now.");
             _taskbarUnavailableLogged = true;

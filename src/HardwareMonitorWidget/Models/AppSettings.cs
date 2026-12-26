@@ -46,8 +46,6 @@ public sealed class AppSettings
 
     public bool DockToTaskbar { get; set; } = true;
 
-    public TaskbarPlacement TaskbarPlacement { get; set; } = TaskbarPlacement.Left;
-
     public static AppSettings FromOptions(MonitoringOptions options, WindowOptions? windowOptions = null)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -73,7 +71,6 @@ public sealed class AppSettings
             ShowRam = options.ShowRam,
             ShowDisk = options.ShowDisk,
             DockToTaskbar = windowOptions?.DockToTaskbar ?? true,
-            TaskbarPlacement = windowOptions?.TaskbarPlacement ?? TaskbarPlacement.Left,
         };
     }
 }

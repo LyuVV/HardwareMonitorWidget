@@ -267,29 +267,12 @@
                                       Foreground="{DynamicResource TextPrimaryBrush}"
                                       FontSize="12" />
                         </StackPanel>
-                        <Grid Margin="0,0,0,10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <CheckBox Grid.Column="0"
-                                      Content="Dock to taskbar"
-                                      IsChecked="{Binding DockToTaskbar, Mode=TwoWay}"
-                                      Foreground="{DynamicResource TextPrimaryBrush}"
-                                      FontSize="12"
-                                      ToolTip="Window:DockToTaskbar"
-                                      VerticalAlignment="Bottom"
-                                      Margin="0,0,8,8" />
-                            <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                                <TextBlock Text="Taskbar placement" Style="{StaticResource SettingsFieldLabelStyle}" />
-                                <ComboBox Style="{StaticResource SettingsComboBoxStyle}"
-                                          ItemsSource="{Binding TaskbarPlacementOptions}"
-                                          SelectedItem="{Binding TaskbarPlacement, Mode=TwoWay}"
-                                          IsEnabled="{Binding DockToTaskbar}"
-                                          materialDesign:HintAssist.Hint="Placement"
-                                          Margin="0,4,0,0" />
-                            </StackPanel>
-                        </Grid>
+                        <CheckBox Content="Dock to taskbar"
+                                  IsChecked="{Binding DockToTaskbar, Mode=TwoWay}"
+                                  Foreground="{DynamicResource TextPrimaryBrush}"
+                                  FontSize="12"
+                                  ToolTip="Window:DockToTaskbar"
+                                  Margin="0,0,0,10" />
 
                         <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,0,0,8" />
 

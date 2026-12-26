@@ -131,7 +131,6 @@ public sealed class SettingsNormalizerTests
             ShowRam = false,
             ShowDisk = true,
             DockToTaskbar = false,
-            TaskbarPlacement = TaskbarPlacement.Left,
         };
 
         AppSettings result = SettingsNormalizer.Normalize(loaded, Defaults);
@@ -141,16 +140,5 @@ public sealed class SettingsNormalizerTests
         Assert.False(result.ShowRam);
         Assert.True(result.ShowDisk);
         Assert.False(result.DockToTaskbar);
-        Assert.Equal(TaskbarPlacement.Left, result.TaskbarPlacement);
-    }
-
-    [Fact]
-    public void Normalize_WithUnknownTaskbarPlacement_UsesDefault()
-    {
-        var loaded = new AppSettings { TaskbarPlacement = (TaskbarPlacement)99 };
-
-        AppSettings result = SettingsNormalizer.Normalize(loaded, Defaults);
-
-        Assert.Equal(TaskbarPlacement.Left, result.TaskbarPlacement);
     }
 }

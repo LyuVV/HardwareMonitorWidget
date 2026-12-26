@@ -531,20 +531,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public IReadOnlyList<TaskbarPlacement> TaskbarPlacementOptions { get; } = Enum.GetValues<TaskbarPlacement>();
-
-    public TaskbarPlacement TaskbarPlacement
-    {
-        get => _appSettings.TaskbarPlacement;
-        set
-        {
-            if (_appSettings.TaskbarPlacement == value) return;
-            _appSettings.TaskbarPlacement = value;
-            OnPropertyChanged();
-            SaveSettings();
-        }
-    }
-
     public bool IsUpdateAvailable => _isUpdateAvailable;
 
     public bool IsUpdateBusy => _isUpdateBusy;
