@@ -19,6 +19,18 @@ public sealed class TaskbarDockingServiceTests
         Assert.Throws<ArgumentNullException>(() => new TaskbarDockingService(native, null!));
     }
 
+    [Theory]
+    [InlineData(TaskbarSize.Default)]
+    [InlineData(TaskbarSize.Small)]
+    public void GetTaskbarSize_ReturnsNativeTaskbarSize(TaskbarSize taskbarSize)
+    {
+        var native = new FakeTaskbarNativeApi { TaskbarSize = taskbarSize };
+        var service = CreateService(native);
+
+        Assert.Equal(taskbarSize, service.GetTaskbarSize());
+        Assert.Equal(1, native.GetTaskbarSizeCalls);
+    }
+
     [Fact]
     public void Initialize_WithZeroHandle_FailsUntilRealHandleIsSupplied()
     {

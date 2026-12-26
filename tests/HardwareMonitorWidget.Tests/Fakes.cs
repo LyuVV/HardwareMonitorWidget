@@ -134,7 +134,11 @@ internal sealed class FakeTaskbarNativeApi : ITaskbarNativeApi
 
     public TaskbarIconAlignment IconAlignment { get; set; } = TaskbarIconAlignment.Center;
 
+    public TaskbarSize TaskbarSize { get; set; } = TaskbarSize.Default;
+
     public int GetIconAlignmentCalls { get; private set; }
+
+    public int GetTaskbarSizeCalls { get; private set; }
 
     public IntPtr FailingRectWindow { get; set; }
 
@@ -163,6 +167,12 @@ internal sealed class FakeTaskbarNativeApi : ITaskbarNativeApi
     {
         GetIconAlignmentCalls++;
         return IconAlignment;
+    }
+
+    public TaskbarSize GetTaskbarSize()
+    {
+        GetTaskbarSizeCalls++;
+        return TaskbarSize;
     }
 
     public bool TryGetWindowRect(IntPtr windowHandle, out PixelRect rect)

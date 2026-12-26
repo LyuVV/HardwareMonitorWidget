@@ -52,7 +52,7 @@ The `Updater` section is bound by AppUp. The main keys used by this application 
 
 | Key | Value | Description |
 |---|---|---|
-| `Updater:CurrentVersion` | `1.2.2` | Installed version compared using Semantic Versioning. The release workflow replaces it with the tag version. |
+| `Updater:CurrentVersion` | `1.3.0` | Installed version compared using Semantic Versioning. The release workflow replaces it with the tag version. |
 | `Updater:TagPrefix` | `HardwareMonitorWidget-` | Only matching GitHub release tags are considered. |
 | `Updater:AssetPrefix` | `HardwareMonitorWidget` | Prefix of the downloaded asset name. |
 | `Updater:Rid` | empty | Empty lets AppUp detect the process RID; the release asset contains `win-x64`. |
@@ -74,6 +74,8 @@ Do not put a GitHub token in `appsettings.json`. For a private repository set `A
 | `Window:DockMargin` | `6` | Gap in WPF device-independent pixels between the docked widget and its anchor: the system-tray area for left-aligned icons, or the left taskbar edge for centered icons. On a vertical taskbar it applies to the bottom or top edge respectively. |
 
 The dock position is recalculated from the taskbar and `TrayNotifyWnd` rectangles every second and after every size change, so it follows taskbar layout changes, DPI changes, auto-hide bounds, and taskbar alignment changes. The current Windows taskbar icon alignment is read from `TaskbarAl` in `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced`: `0` (left-aligned icons) docks the widget just before the system tray, and `1` (centered icons) docks it at the left taskbar edge plus the margin. A missing value is treated as left-aligned. The widget is a top-level topmost tool window with a transparent rounded surface; it is not owned by `Shell_TrayWnd`, so an Explorer restart does not destroy it and the next refresh re-docks it onto the replacement taskbar. Dragging is disabled while `DockToTaskbar` is `true`. The settings panel opens upward from the widget. Windows does not reserve taskbar space for third-party widgets; if the taskbar is crowded, hide sections to reduce the widget width.
+
+The widget scale follows the Windows taskbar size setting in the same registry key: `TaskbarSize` `0` (or a missing value) is the **Default** taskbar size and keeps the full widget scale, while `1` is the **Small** taskbar size and scales the widget visual tree and layout to two thirds. The scale is re-read every second, and the scaled widget bounds are used for docking, so switching the taskbar size updates both size and position without restarting the widget. The settings panel and alert popup keep their normal unscaled size for readability.
 
 ## Storage and logging
 

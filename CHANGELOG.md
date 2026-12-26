@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-27
+
 ### Added
 
 - Dependency overview in `README.md` describing the .NET desktop stack, runtime packages, and test packages.
@@ -13,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Taskbar docking now anchors the widget on the side opposite the current Windows taskbar icon alignment: left-aligned icons place it just before the system tray, and centered icons place it at the left taskbar edge. The docking refresh follows alignment changes.
+- The widget now scales with the Windows taskbar size setting: **Default** keeps full size, while **Small** scales the widget to two thirds so it fits the shorter taskbar. The scale and dock position refresh automatically when the setting changes, while settings and alert popups remain unscaled.
 
 ### Removed
 

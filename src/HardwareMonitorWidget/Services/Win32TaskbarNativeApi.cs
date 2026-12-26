@@ -14,6 +14,7 @@ public sealed class Win32TaskbarNativeApi : ITaskbarNativeApi
     private const uint SwpNoActivate = 0x0010;
     private const string TaskbarAdvancedRegistryPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
     private const string TaskbarAlignmentValueName = "TaskbarAl";
+    private const string TaskbarSizeValueName = "TaskbarSize";
     private static readonly IntPtr HwndTopmost = new(-1);
 
     public IntPtr FindTaskbarWindow() => FindWindow("Shell_TrayWnd", null);
@@ -36,6 +37,22 @@ public sealed class Win32TaskbarNativeApi : ITaskbarNativeApi
         catch (Exception exception) when (exception is IOException or SecurityException or UnauthorizedAccessException)
         {
             return TaskbarIconAlignment.Left;
+        }
+    }
+
+    public TaskbarSize GetTaskbarSize()
+    {
+        try
+        {
+            using RegistryKey? key = Registry.CurrentUser.OpenSubKey(TaskbarAdvancedRegistryPath);
+            object? value = key?.GetValue(TaskbarSizeValueName);
+            return value is int size && size == 1
+                ? TaskbarSize.Small
+                : TaskbarSize.Default;
+        }
+        catch (Exception exception) when (exception is IOException or SecurityException or UnauthorizedAccessException)
+        {
+            return TaskbarSize.Default;
         }
     }
 

@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private DispatcherTimer? _topmostTimer;
     private Forms.NotifyIcon? _notifyIcon;
     private Forms.ContextMenuStrip? _trayMenu;
+    private double _widgetScale = TaskbarWidgetScale.DefaultScale;
     private bool _isExiting;
 
     public MainWindow(
@@ -149,6 +150,7 @@ public partial class MainWindow : Window
     private void OnWindowLoaded(object sender, RoutedEventArgs e)
     {
         _taskbarDocking.Initialize(new WindowInteropHelper(this).Handle);
+        UpdateWidgetScale();
         if (_viewModel.DockToTaskbar)
         {
             ApplyDockMode();
@@ -236,6 +238,7 @@ public partial class MainWindow : Window
 
     private void OnTopmostTimerTick(object? sender, EventArgs e)
     {
+        UpdateWidgetScale();
         if (_viewModel.DockToTaskbar)
         {
             RefreshTaskbarDock();
@@ -244,6 +247,21 @@ public partial class MainWindow : Window
         {
             AssertTopmost();
         }
+    }
+
+    private void UpdateWidgetScale()
+    {
+        double scale = TaskbarWidgetScale.Calculate(_taskbarDocking.GetTaskbarSize());
+        if (_widgetScale == scale)
+        {
+            return;
+        }
+
+        _widgetScale = scale;
+        WidgetSurface.LayoutTransform = scale == TaskbarWidgetScale.DefaultScale
+            ? Transform.Identity
+            : new ScaleTransform(scale, scale);
+        UpdateLayout();
     }
 
     private void OnAlertButtonClick(object sender, RoutedEventArgs e)

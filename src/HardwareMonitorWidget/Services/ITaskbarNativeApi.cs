@@ -11,6 +11,8 @@ public interface ITaskbarNativeApi
 
     TaskbarIconAlignment GetTaskbarIconAlignment();
 
+    TaskbarSize GetTaskbarSize();
+
     bool TryGetWindowRect(IntPtr windowHandle, out PixelRect rect);
 
     uint GetDpiForWindow(IntPtr windowHandle);

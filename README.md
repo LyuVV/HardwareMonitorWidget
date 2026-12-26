@@ -9,7 +9,7 @@ A compact, always-on-top Windows desktop widget that shows live CPU, GPU, memory
 
 ## Overview
 
-The widget is designed to stay out of the way: it has no title bar, uses a transparent background, and is positioned inside the Windows taskbar opposite the taskbar icons. When Windows aligns taskbar icons to the left, the widget docks just before the system tray; when they are centered, it docks at the left taskbar edge. It is a top-level topmost tool window rather than an owner-owned child of Explorer, so it survives Explorer restarts and re-docks onto the new taskbar. Sensor values are colour-coded as normal, warning, or critical. AppUp checks GitHub Releases for new versions and applies updates with a restart.
+The widget is designed to stay out of the way: it has no title bar, uses a transparent background, and is positioned inside the Windows taskbar opposite the taskbar icons. When Windows aligns taskbar icons to the left, the widget docks just before the system tray; when they are centered, it docks at the left taskbar edge. It also scales with the Windows taskbar size setting so it fits both **Default** and **Small** taskbars. It is a top-level topmost tool window rather than an owner-owned child of Explorer, so it survives Explorer restarts and re-docks onto the new taskbar. Sensor values are colour-coded as normal, warning, or critical. AppUp checks GitHub Releases for new versions and applies updates with a restart.
 
 ![Hardware Monitor Widget](docs/images/screenshot.png)
 
@@ -22,7 +22,8 @@ The widget is designed to stay out of the way: it has no title bar, uses a trans
 - Transparent rounded widget surface that lets the taskbar show through.
 - Embedded in the taskbar by default; optional free positioning can be enabled in the settings panel.
 - Taskbar docking that follows the current Windows taskbar icon alignment: left-aligned icons place the widget before the system tray, and centered icons place it at the left taskbar edge, on horizontal and vertical taskbars.
-- Durable taskbar docking: the widget is not owned by `Shell_TrayWnd`, and it re-docks automatically after Explorer restarts, taskbar layout or alignment changes, or DPI changes.
+- Automatic widget scaling for the Windows taskbar size setting: **Default** keeps the full size and **Small** scales the widget to two thirds so it fits the shorter taskbar.
+- Durable taskbar docking: the widget is not owned by `Shell_TrayWnd`, and it re-docks automatically after Explorer restarts, taskbar layout, size, or alignment changes, or DPI changes.
 - Red circle error icon and yellow triangle warning icon; the message appears in a tooltip on hover and in a popup on click instead of inline text.
 - System tray icon with Show and Exit actions; closing the window hides it to the tray.
 - Automatic update checks on startup and at a configurable interval, with an update button when a release is available.
@@ -46,7 +47,7 @@ Download the latest `HardwareMonitorWidget-<version>-win-x64.zip` from [GitHub R
 .\HardwareMonitorWidget.exe
 ```
 
-- With `Window:DockToTaskbar` enabled, the widget stays inside the taskbar on the side opposite the current taskbar icons: left-aligned icons dock it before the system tray, while centered icons dock it at the left edge. Clear **Dock to taskbar** in the settings panel to drag the widget freely and remember its position.
+- With `Window:DockToTaskbar` enabled, the widget stays inside the taskbar on the side opposite the current taskbar icons: left-aligned icons dock it before the system tray, while centered icons dock it at the left edge. Its size follows the Windows taskbar size setting (**Default** or **Small**). Clear **Dock to taskbar** in the settings panel to drag the widget freely and remember its position.
 - Use the **Visible sections** checkboxes to show or hide CPU, GPU, RAM, and Disk. The widget shrinks to fit the remaining sections.
 - Select the gear button to change the polling interval, drive, and thresholds. Valid changes are saved immediately; invalid threshold values are rejected inline with an explanatory message.
 - Closing the window hides it to the tray. Left-click the tray icon to restore it; right-click it for Show and Exit.

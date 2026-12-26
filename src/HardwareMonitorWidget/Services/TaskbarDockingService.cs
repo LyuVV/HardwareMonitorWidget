@@ -1,4 +1,5 @@
 using HardwareMonitorWidget.Domain;
+using HardwareMonitorWidget.Models;
 using Microsoft.Extensions.Logging;
 
 namespace HardwareMonitorWidget.Services;
@@ -24,6 +25,8 @@ public sealed class TaskbarDockingService
     }
 
     public bool IsDocked => _isDocked;
+
+    public TaskbarSize GetTaskbarSize() => _native.GetTaskbarSize();
 
     public bool Initialize(IntPtr windowHandle)
     {
