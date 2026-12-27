@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-27
+
+### Changed
+
+- On vertical taskbars (taskbar at the left or right screen edge), the widget now arranges its metric tiles and toolbar vertically in a narrow column so it fits within the taskbar thickness, and popups open beside the widget instead of above it.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

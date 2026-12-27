@@ -28,6 +28,17 @@ public sealed class TaskbarDockingService
 
     public TaskbarSize GetTaskbarSize() => _native.GetTaskbarSize();
 
+    public TaskbarOrientation GetTaskbarOrientation()
+    {
+        IntPtr taskbar = _native.FindTaskbarWindow();
+        if (taskbar == IntPtr.Zero || !_native.TryGetWindowRect(taskbar, out PixelRect rect))
+        {
+            return TaskbarOrientation.Horizontal;
+        }
+
+        return TaskbarDockLayout.GetOrientation(rect);
+    }
+
     public bool Initialize(IntPtr windowHandle)
     {
         if (_initialized)

@@ -23,6 +23,7 @@ The widget is designed to stay out of the way: it has no title bar, uses a trans
 - Embedded in the taskbar by default; optional free positioning can be enabled in the settings panel.
 - Taskbar docking that follows the current Windows taskbar icon alignment: left-aligned icons place the widget before the system tray, and centered icons place it at the left taskbar edge, on horizontal and vertical taskbars.
 - Automatic widget scaling for the Windows taskbar size setting: **Default** keeps the full size and **Small** scales the widget to two thirds so it fits the shorter taskbar.
+- Vertical layout on taskbars at the left or right screen edge: CPU, GPU, RAM, Disk, and the toolbar stack in a narrow column so the widget fits within the taskbar thickness.
 - Durable taskbar docking: the widget is not owned by `Shell_TrayWnd`, and it re-docks automatically after Explorer restarts, taskbar layout, size, or alignment changes, or DPI changes.
 - Red circle error icon and yellow triangle warning icon; the message appears in a tooltip on hover and in a popup on click instead of inline text.
 - System tray icon with Show and Exit actions; closing the window hides it to the tray.
@@ -47,7 +48,7 @@ Download the latest `HardwareMonitorWidget-<version>-win-x64.zip` from [GitHub R
 .\HardwareMonitorWidget.exe
 ```
 
-- With `Window:DockToTaskbar` enabled, the widget stays inside the taskbar on the side opposite the current taskbar icons: left-aligned icons dock it before the system tray, while centered icons dock it at the left edge. Its size follows the Windows taskbar size setting (**Default** or **Small**). Clear **Dock to taskbar** in the settings panel to drag the widget freely and remember its position.
+- With `Window:DockToTaskbar` enabled, the widget stays inside the taskbar on the side opposite the current taskbar icons: left-aligned icons dock it before the system tray, while centered icons dock it at the left edge. Its size follows the Windows taskbar size setting (**Default** or **Small**), and it switches to a vertical layout on left- or right-edge taskbars. Clear **Dock to taskbar** in the settings panel to drag the widget freely and remember its position.
 - Use the **Visible sections** checkboxes to show or hide CPU, GPU, RAM, and Disk. The widget shrinks to fit the remaining sections.
 - Select the gear button to change the polling interval, drive, and thresholds. Valid changes are saved immediately; invalid threshold values are rejected inline with an explanatory message.
 - Closing the window hides it to the tray. Left-click the tray icon to restore it; right-click it for Show and Exit.

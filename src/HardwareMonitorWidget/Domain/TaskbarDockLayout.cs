@@ -15,6 +15,11 @@ public static class TaskbarDockLayout
 {
     private const double StandardDpi = 96d;
 
+    public static TaskbarOrientation GetOrientation(PixelRect taskbar) =>
+        taskbar.Height > taskbar.Width
+            ? TaskbarOrientation.Vertical
+            : TaskbarOrientation.Horizontal;
+
     public static DockBounds Calculate(
         PixelRect taskbar,
         PixelRect? tray,
@@ -44,7 +49,7 @@ public static class TaskbarDockLayout
         int height = Math.Max(1, (int)Math.Round(windowHeightDip * scale));
         int margin = Math.Max(0, (int)Math.Round(marginDip * scale));
 
-        if (taskbar.Width >= taskbar.Height)
+        if (GetOrientation(taskbar) == TaskbarOrientation.Horizontal)
         {
             int rightAnchor = tray is { } trayRect ? trayRect.Left : taskbar.Right;
             int x = iconAlignment == TaskbarIconAlignment.Center

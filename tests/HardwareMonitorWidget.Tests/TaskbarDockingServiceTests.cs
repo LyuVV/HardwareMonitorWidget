@@ -31,6 +31,32 @@ public sealed class TaskbarDockingServiceTests
         Assert.Equal(1, native.GetTaskbarSizeCalls);
     }
 
+    [Theory]
+    [InlineData(1920, 40, TaskbarOrientation.Horizontal)]
+    [InlineData(48, 1080, TaskbarOrientation.Vertical)]
+    public void GetTaskbarOrientation_UsesTaskbarRect(int width, int height, TaskbarOrientation expected)
+    {
+        var native = new FakeTaskbarNativeApi
+        {
+            TaskbarRect = new PixelRect(0, 0, width, height),
+        };
+        var service = CreateService(native);
+
+        Assert.Equal(expected, service.GetTaskbarOrientation());
+    }
+
+    [Fact]
+    public void GetTaskbarOrientation_WhenTaskbarIsUnavailable_DefaultsToHorizontal()
+    {
+        var native = new FakeTaskbarNativeApi { TaskbarWindow = IntPtr.Zero };
+        var service = CreateService(native);
+        Assert.Equal(TaskbarOrientation.Horizontal, service.GetTaskbarOrientation());
+
+        native.TaskbarWindow = new IntPtr(100);
+        native.RectLookupSucceeds = false;
+        Assert.Equal(TaskbarOrientation.Horizontal, service.GetTaskbarOrientation());
+    }
+
     [Fact]
     public void Initialize_WithZeroHandle_FailsUntilRealHandleIsSupplied()
     {

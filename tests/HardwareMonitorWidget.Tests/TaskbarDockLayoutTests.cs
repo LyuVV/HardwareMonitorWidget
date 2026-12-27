@@ -11,6 +11,18 @@ public sealed class TaskbarDockLayoutTests
     private static readonly PixelRect VerticalTray = new(0, 900, 48, 180);
 
     [Theory]
+    [InlineData(1920, 48, TaskbarOrientation.Horizontal)]
+    [InlineData(48, 1080, TaskbarOrientation.Vertical)]
+    [InlineData(48, 48, TaskbarOrientation.Horizontal)]
+    public void GetOrientation_ClassifiesTaskbarByAspectRatio(
+        int width,
+        int height,
+        TaskbarOrientation expected)
+    {
+        Assert.Equal(expected, TaskbarDockLayout.GetOrientation(new PixelRect(0, 0, width, height)));
+    }
+
+    [Theory]
     [InlineData(TaskbarIconAlignment.Left, 1494)]
     [InlineData(TaskbarIconAlignment.Center, 6)]
     public void Calculate_HorizontalTaskbar_DocksOppositeIconAlignment(TaskbarIconAlignment iconAlignment, int expectedX)
